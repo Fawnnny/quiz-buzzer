@@ -15,6 +15,7 @@ const PHASE = {
 };
 
 let schemaReady = false;
+let cachedBank = null;
 
 async function ensureSchema(env) {
   if (schemaReady) return;
@@ -48,7 +49,6 @@ async function ensureSchema(env) {
   const info = await env.DB.prepare('PRAGMA table_info(game)').all();
   const cols = new Set((info.results || []).map(r => r.name));
   const extraCols = [
-    ['all_pool_json', "TEXT DEFAULT '[]'"],
     ['used_ids_json', "TEXT DEFAULT '[]'"],
     ['banned_groups_json', "TEXT DEFAULT '[]'"],
     ['rebuzz_count', 'INTEGER DEFAULT 0'],
@@ -69,6 +69,42 @@ async function ensureSchema(env) {
 
   await env.DB.prepare("INSERT OR IGNORE INTO game (id, phase) VALUES (1, 'idle')").run();
   schemaReady = true;
+}
+
+async function loadBank(request, env) {
+  if (cachedBank) return cachedBank;
+  const assetUrl = new URL('/questions.json', request.url);
+  let res;
+  if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+    res = await env.ASSETS.fetch(new Request(assetUrl.toString()));
+  } else {
+    res = await fetch(assetUrl.toString());
+  }
+  if (!res || !res.ok) {
+    throw new Error('未能读取根目录 questions.json 文件');
+  }
+  const parsed = await res.json();
+  const rawList = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+  const questions = rawList.map((q, idx) => ({
+    id: q.id !== undefined ? q.id : idx + 1,
+    chapter: String(q.chapter || '').trim(),
+    stem: String(q.stem || q.text || '').trim(),
+    options: Array.isArray(q.options)
+      ? q.options
+          .map(o => ({
+            key: String(o.key || '').trim().toUpperCase(),
+            text: String(o.text || '').trim()
+          }))
+          .filter(o => o.key && o.text)
+      : [],
+    answer: String(q.answer || '').trim().toUpperCase()
+  })).filter(q => q.stem && q.answer);
+
+  cachedBank = {
+    title: (!Array.isArray(parsed) && parsed.title) ? String(parsed.title) : '吉利汽车“春笋计划”知识竞赛',
+    questions
+  };
+  return cachedBank;
 }
 
 export async function onRequest(context) {
@@ -101,35 +137,6 @@ function safeParse(str, fallback) {
 
 function makeSoundEvent(type) {
   return JSON.stringify({ id: Date.now() + Math.floor(Math.random() * 1000), type });
-}
-
-function normalizeQuestion(q, idx) {
-  const stem = String(q.stem || q.text || '').trim();
-  const options = Array.isArray(q.options)
-    ? q.options
-        .map(o => ({
-          key: String(o.key || '').trim().toUpperCase(),
-          text: String(o.text || '').trim()
-        }))
-        .filter(o => o.key && o.text)
-    : [];
-  const answer = String(q.answer || '').trim().toUpperCase();
-  const type = q.type === 'multiple' || (answer.length > 1 && /^[A-F]+$/.test(answer)) ? 'multiple' : 'single';
-  return {
-    id: q.id !== undefined ? q.id : idx + 1,
-    chapter: String(q.chapter || '').trim(),
-    type,
-    stem,
-    options,
-    answer,
-    explanation: String(q.explanation || '').trim()
-  };
-}
-
-function formatQuestionSummary(q) {
-  if (!q) return '';
-  const tag = q.type === 'multiple' ? '【多选】' : '【单选】';
-  return `${tag}${q.stem || q.text || ''}`;
 }
 
 function shuffleArray(arr) {
@@ -251,25 +258,19 @@ async function buzz(request, env) {
   });
 }
 
-function buildPublicState(game, players, me, countRow) {
+function buildPublicState(game, players, me, countRow, includeSound) {
   const q = currentQuestion(game);
   const revealed = !!game.answer_revealed;
   const scores = safeParse(game.scores_json, {});
   const bannedGroups = safeParse(game.banned_groups_json, []);
   const tiebreakGroups = safeParse(game.tiebreak_groups_json, []);
-  const soundEvent = safeParse(game.sound_event_json, null);
 
   const publicQuestion = q
     ? {
-        id: q.id,
-        chapter: q.chapter || '',
-        type: q.type || 'single',
-        stem: q.stem || q.text || game.question_text || '',
+        stem: q.stem || '',
         options: Array.isArray(q.options) ? q.options : []
       }
-    : (game.question_text
-        ? { id: 0, chapter: '', type: 'single', stem: game.question_text, options: [] }
-        : null);
+    : null;
 
   const base = {
     ok: true,
@@ -277,9 +278,8 @@ function buildPublicState(game, players, me, countRow) {
     phase: game.phase,
     questionNumber: (game.current_index ?? -1) >= 0 ? game.current_index + 1 : 0,
     totalQuestions: game.total_questions || 0,
-    questionText: publicQuestion ? publicQuestion.stem : '',
     question: publicQuestion,
-    quizTitle: game.quiz_title || '',
+    quizTitle: game.quiz_title || '吉利汽车“春笋计划”知识竞赛',
     prepareEnd: game.prepare_end || null,
     countdownEnd: game.countdown_end || null,
     winner: game.winner_group
@@ -291,15 +291,15 @@ function buildPublicState(game, players, me, countRow) {
     rebuzzCount: game.rebuzz_count || 0,
     tiebreakActive: !!game.tiebreak_active,
     tiebreakGroups,
-    soundEvent,
     playerCount: countRow ? countRow.c : (players ? players.length : 0)
   };
 
+  if (includeSound) {
+    base.soundEvent = safeParse(game.sound_event_json, null);
+  }
   if (revealed && q) {
     base.revealedAnswer = q.answer || '';
-    base.revealedExplanation = q.explanation || '';
   }
-
   if (me !== undefined) base.me = me;
   if (players) base.players = players;
 
@@ -312,7 +312,6 @@ async function getPlayerState(request, env) {
   const token = url.searchParams.get('token');
 
   const game = await advancePhase(env);
-
   let me = null;
   if (playerId && token) {
     const p = await env.DB
@@ -322,14 +321,14 @@ async function getPlayerState(request, env) {
   }
 
   const countRow = await env.DB.prepare('SELECT COUNT(*) AS c FROM players').first();
-  return json(buildPublicState(game, null, me, countRow));
+  return json(buildPublicState(game, null, me, countRow, false));
 }
 
 async function getDisplayState(request, env) {
   const game = await advancePhase(env);
   const playersRes = await env.DB.prepare('SELECT group_num, name FROM players ORDER BY group_num').all();
   const players = (playersRes.results || []).map(p => ({ group: p.group_num, name: p.name }));
-  return json(buildPublicState(game, players, undefined, { c: players.length }));
+  return json(buildPublicState(game, players, undefined, { c: players.length }, true));
 }
 
 async function getAdminState(request, env) {
@@ -338,9 +337,12 @@ async function getAdminState(request, env) {
     return json({ ok: false, error: '密码错误' }, 401);
   }
 
-  const game = await advancePhase(env);
-  const playersRes = await env.DB
-    .prepare('SELECT id, group_num, name FROM players ORDER BY group_num').all();
+  const [game, playersRes, bank] = await Promise.all([
+    advancePhase(env),
+    env.DB.prepare('SELECT id, group_num, name FROM players ORDER BY group_num').all(),
+    loadBank(request, env).catch(() => ({ title: '吉利汽车“春笋计划”知识竞赛', questions: [] }))
+  ]);
+
   const players = (playersRes.results || []).map(p => ({
     id: p.id,
     group: p.group_num,
@@ -350,13 +352,12 @@ async function getAdminState(request, env) {
   const q = currentQuestion(game);
   const scores = safeParse(game.scores_json, {});
   const pool = safeParse(game.questions_json, []);
-  const allPool = safeParse(game.all_pool_json, []);
   const usedIds = safeParse(game.used_ids_json, []);
   const bannedGroups = safeParse(game.banned_groups_json, []);
   const tiebreakGroups = safeParse(game.tiebreak_groups_json, []);
   const scoreHistory = safeParse(game.score_history_json, []);
   const usedSet = new Set(usedIds);
-  const unusedCount = allPool.filter(item => !usedSet.has(item.id)).length;
+  const unusedCount = bank.questions.filter(item => !usedSet.has(item.id)).length;
 
   return json({
     ok: true,
@@ -365,13 +366,9 @@ async function getAdminState(request, env) {
     questionNumber: (game.current_index ?? -1) >= 0 ? game.current_index + 1 : 0,
     totalQuestions: game.total_questions || 0,
     currentIndex: game.current_index ?? -1,
-    questionText: q ? (q.stem || q.text || '') : (game.question_text || ''),
     question: q
       ? {
-          id: q.id,
-          chapter: q.chapter || '',
-          type: q.type || 'single',
-          stem: q.stem || q.text || '',
+          stem: q.stem || '',
           options: Array.isArray(q.options) ? q.options : []
         }
       : null,
@@ -383,10 +380,9 @@ async function getAdminState(request, env) {
     players,
     answerRevealed: !!game.answer_revealed,
     currentAnswer: q ? (q.answer || '') : '',
-    currentExplanation: q ? (q.explanation || '') : '',
     scores,
-    quizTitle: game.quiz_title || '',
-    allPoolCount: allPool.length,
+    quizTitle: game.quiz_title || bank.title,
+    bankTotal: bank.questions.length,
     unusedCount,
     bannedGroups,
     rebuzzCount: game.rebuzz_count || 0,
@@ -397,9 +393,7 @@ async function getAdminState(request, env) {
     lastUndoLabel: scoreHistory.length > 0 ? scoreHistory[scoreHistory.length - 1].label : '',
     poolPreview: pool.map((x, i) => ({
       index: i,
-      id: x.id,
-      type: x.type || 'single',
-      summary: formatQuestionSummary(x)
+      stem: x.stem || ''
     }))
   });
 }
@@ -410,30 +404,19 @@ async function adminAction(request, env) {
     return json({ ok: false, error: '密码错误' }, 401);
   }
 
-  if (action === 'importQuestions') {
-    const raw = payload.questions;
-    if (!Array.isArray(raw) || raw.length === 0) {
-      return json({ ok: false, error: '题库为空或格式错误' });
+  if (action === 'initRound') {
+    const bank = await loadBank(request, env);
+    if (bank.questions.length === 0) {
+      return json({ ok: false, error: '题库文件 questions.json 为空' });
     }
-    const cleaned = [];
-    for (let i = 0; i < raw.length; i++) {
-      const nq = normalizeQuestion(raw[i] || {}, i);
-      if (!nq.stem || !nq.answer) {
-        return json({ ok: false, error: `第 ${i + 1} 题缺少题干或答案` });
-      }
-      cleaned.push(nq);
-    }
-
-    const shuffled = shuffleArray(cleaned);
-    const pickCount = Number(payload.pickCount) || 0;
-    const picked = pickCount > 0 && pickCount < shuffled.length
-      ? shuffled.slice(0, pickCount)
-      : shuffled;
+    const reqCount = Number(payload.count) || 30;
+    const count = Math.min(bank.questions.length, Math.max(1, reqCount));
+    const picked = shuffleArray(bank.questions).slice(0, count);
     const usedIds = picked.map(q => q.id);
+    const keepScores = !!payload.keepScores;
 
     await env.DB.prepare(
       `UPDATE game SET
-        all_pool_json = ?,
         questions_json = ?,
         used_ids_json = ?,
         total_questions = ?,
@@ -453,25 +436,23 @@ async function adminAction(request, env) {
         judged_this_question = 0,
         tiebreak_active = 0,
         tiebreak_groups_json = '[]',
-        scores_json = '{}',
-        score_history_json = '[]',
+        ${keepScores ? '' : "scores_json = '{}', score_history_json = '[]',"}
         sound_event_json = '{}'
       WHERE id = 1`
     ).bind(
-      JSON.stringify(cleaned),
       JSON.stringify(picked),
       JSON.stringify(usedIds),
       picked.length,
-      String(payload.title || '')
+      bank.title
     ).run();
 
-    return json({ ok: true, total: picked.length, allTotal: cleaned.length });
+    return json({ ok: true, total: picked.length, bankTotal: bank.questions.length });
   }
 
   if (action === 'nextFromPool' || action === 'prevFromPool' || action === 'jumpToQuestion') {
     const game = await env.DB.prepare('SELECT * FROM game WHERE id = 1').first();
     const pool = safeParse(game.questions_json, []);
-    if (pool.length === 0) return json({ ok: false, error: '请先导入题库' });
+    if (pool.length === 0) return json({ ok: false, error: '请先生成本轮题库' });
 
     let targetIdx = game.current_index ?? -1;
     if (action === 'nextFromPool') targetIdx += 1;
@@ -499,7 +480,7 @@ async function adminAction(request, env) {
         rebuzz_count = 0,
         judged_this_question = 0
       WHERE id = 1`
-    ).bind(targetIdx, targetIdx + 1, q.stem || q.text || '').run();
+    ).bind(targetIdx, targetIdx + 1, q.stem || '').run();
 
     return json({ ok: true, index: targetIdx });
   }
@@ -507,8 +488,8 @@ async function adminAction(request, env) {
   if (action === 'open') {
     const game = await env.DB.prepare('SELECT * FROM game WHERE id = 1').first();
     const q = currentQuestion(game);
-    if (!q && (!game.question_text || !game.question_text.trim())) {
-      return json({ ok: false, error: '请先切换到具体题目' });
+    if (!q) {
+      return json({ ok: false, error: '请先出题' });
     }
     const prepareSeconds = Math.max(0, Number(payload.prepareSeconds) || 0);
     const buzzSeconds = Math.max(1, Number(payload.seconds) || 10);
@@ -594,7 +575,7 @@ async function adminAction(request, env) {
       return json({ ok: false, error: '当前无抢答获胜组' });
     }
     if (game.judged_this_question) {
-      return json({ ok: false, error: '本轮抢答已判分，如需修改请先撤销' });
+      return json({ ok: false, error: '本轮已判分，如需修改请先撤销' });
     }
 
     const scores = safeParse(game.scores_json, {});
@@ -605,7 +586,7 @@ async function adminAction(request, env) {
     const points = Number(payload.points ?? 1);
     const penalty = Number(payload.penalty ?? 0);
 
-    const snapshot = {
+    history.push({
       scores: { ...scores },
       bannedGroups: [...banned],
       rebuzzCount,
@@ -614,8 +595,7 @@ async function adminAction(request, env) {
       label: payload.correct
         ? `第 ${g} 组答对 +${points}`
         : `第 ${g} 组答错${penalty > 0 ? ` -${penalty}` : ''}`
-    };
-    history.push(snapshot);
+    });
     if (history.length > 30) history.shift();
 
     let nextPhase = game.phase;
@@ -673,7 +653,7 @@ async function adminAction(request, env) {
       rebuzzCount: game.rebuzz_count || 0,
       phase: game.phase,
       judged: !!game.judged_this_question,
-      label: `手动调整第 ${g} 组 ${delta >= 0 ? '+' : ''}${delta}`
+      label: `第 ${g} 组 ${delta >= 0 ? '+' : ''}${delta}`
     });
     if (history.length > 30) history.shift();
 
@@ -720,24 +700,23 @@ async function adminAction(request, env) {
   }
 
   if (action === 'startTiebreak') {
-    const game = await env.DB.prepare('SELECT * FROM game WHERE id = 1').first();
+    const [game, bank] = await Promise.all([
+      env.DB.prepare('SELECT * FROM game WHERE id = 1').first(),
+      loadBank(request, env)
+    ]);
     const groups = Array.isArray(payload.groups)
       ? [...new Set(payload.groups.map(Number).filter(n => n >= 1 && n <= 10))].sort((a, b) => a - b)
       : [];
     if (groups.length < 2) {
-      return json({ ok: false, error: '附加赛请至少勾选 2 个组' });
+      return json({ ok: false, error: '请至少勾选 2 个组' });
     }
     const count = Math.min(10, Math.max(1, Number(payload.count) || 3));
-    const allPool = safeParse(game.all_pool_json, []);
     const usedIds = safeParse(game.used_ids_json, []);
     const usedSet = new Set(usedIds);
-    const remaining = allPool.filter(q => !usedSet.has(q.id));
+    const remaining = bank.questions.filter(q => !usedSet.has(q.id));
 
     if (remaining.length < count) {
-      return json({
-        ok: false,
-        error: `未抽取的剩余题目仅剩 ${remaining.length} 题，不足 ${count} 题`
-      });
+      return json({ ok: false, error: `剩余未抽题目仅剩 ${remaining.length} 题，不足 ${count} 题` });
     }
 
     const picked = shuffleArray(remaining).slice(0, count);
@@ -769,7 +748,7 @@ async function adminAction(request, env) {
       JSON.stringify(picked),
       JSON.stringify(nextUsedIds),
       picked.length,
-      firstQ.stem || firstQ.text || '',
+      firstQ.stem || '',
       JSON.stringify(groups)
     ).run();
 
@@ -820,7 +799,6 @@ async function adminAction(request, env) {
           current_index = -1,
           question_text = '',
           questions_json = '[]',
-          all_pool_json = '[]',
           used_ids_json = '[]',
           total_questions = 0,
           quiz_title = '',
