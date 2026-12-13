@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS game (
   current_index INTEGER DEFAULT -1,
   question_text TEXT DEFAULT '',
   questions_json TEXT DEFAULT '[]',
-  all_pool_json TEXT DEFAULT '[]',
   used_ids_json TEXT DEFAULT '[]',
   total_questions INTEGER DEFAULT 0,
   quiz_title TEXT DEFAULT '',

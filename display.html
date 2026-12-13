@@ -10,7 +10,7 @@
     --geely-deep: #0A2E73;
     --geely-sky: #EBF3FF;
     --geely-border: #D6E4FF;
-    --bg: #F3F6FB;
+    --bg: #EEF3FA;
     --card: #FFFFFF;
     --text: #0F172A;
     --muted: #64748B;
@@ -18,7 +18,6 @@
     --green: #059669;
     --green-bg: #ECFDF5;
     --red: #E11D48;
-    --red-bg: #FFF1F2;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -26,7 +25,7 @@
     height: 100%;
     overflow: hidden;
     font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-    background: linear-gradient(160deg, #EEF4FC 0%, #F8FAFD 55%, #E8F0FA 100%);
+    background: linear-gradient(160deg, #E8F0FC 0%, #F5F8FD 55%, #E4EEF9 100%);
     color: var(--text);
   }
   #app {
@@ -64,7 +63,6 @@
     place-items: center;
     font-weight: 900;
     font-size: 16px;
-    letter-spacing: 1px;
     flex-shrink: 0;
   }
   .brand-title {
@@ -94,10 +92,6 @@
     background: #F59E0B;
     color: #0F172A;
   }
-  .pill-type {
-    background: #FFFFFF;
-    color: var(--geely-blue);
-  }
   .sound-btn {
     border: 1.5px solid rgba(255,255,255,0.4);
     background: rgba(255,255,255,0.14);
@@ -108,67 +102,97 @@
     font-weight: 700;
     cursor: pointer;
   }
-  .sound-btn.off {
-    opacity: 0.65;
-  }
+  .sound-btn.off { opacity: 0.6; }
 
   .main {
     display: grid;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: 1fr 330px;
     gap: 16px;
     min-height: 0;
   }
 
-  .question-card {
-    background: var(--card);
-    border-radius: 18px;
-    padding: 26px 32px;
-    border: 2px solid var(--geely-border);
-    box-shadow: 0 8px 28px rgba(10, 46, 115, 0.06);
+  .stage-col {
     display: flex;
     flex-direction: column;
+    gap: 14px;
     min-height: 0;
     overflow: hidden;
-    transition: border-color 0.25s, box-shadow 0.25s;
   }
-  .question-card.buzzing {
-    border-color: var(--geely-blue);
-    box-shadow: 0 0 0 4px rgba(0, 82, 217, 0.16), 0 12px 32px rgba(0, 82, 217, 0.18);
-  }
-  .q-header {
+
+  .standby-card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 20px;
+    border: 2px solid var(--geely-border);
+    box-shadow: 0 10px 30px rgba(10, 46, 115, 0.07);
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-    flex-shrink: 0;
+    justify-content: center;
+    text-align: center;
+    padding: 36px;
+    gap: 18px;
   }
-  .q-tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 12px;
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: 800;
+  .standby-badge {
+    padding: 6px 18px;
+    border-radius: 999px;
     background: var(--geely-sky);
     color: var(--geely-blue);
+    font-size: 17px;
+    font-weight: 800;
   }
-  .q-tag.multi {
-    background: #FEF3C7;
-    color: #B45309;
+  .standby-title {
+    font-size: 46px;
+    font-weight: 900;
+    color: var(--geely-deep);
+    letter-spacing: 1px;
   }
-  .q-chapter {
-    font-size: 15px;
+  .standby-meta {
+    display: flex;
+    gap: 20px;
+    margin-top: 8px;
+  }
+  .standby-stat {
+    background: #F8FAFC;
+    border: 1.5px solid var(--geely-border);
+    border-radius: 14px;
+    padding: 14px 28px;
+    min-width: 170px;
+  }
+  .standby-stat .k {
+    font-size: 14px;
+    font-weight: 700;
     color: var(--muted);
-    font-weight: 600;
   }
-  .q-content {
+  .standby-stat .v {
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--geely-blue);
+    margin-top: 4px;
+  }
+
+  .question-stage {
     flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 18px;
+    gap: 14px;
+    min-height: 0;
     overflow: hidden;
+  }
+
+  .stem-card {
+    background: var(--card);
+    border-radius: 18px;
+    border: 2px solid var(--geely-border);
+    border-left: 7px solid var(--geely-blue);
+    padding: 24px 28px;
+    box-shadow: 0 8px 24px rgba(10, 46, 115, 0.06);
+    flex-shrink: 0;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .stem-card.buzzing {
+    border-color: var(--geely-blue);
+    box-shadow: 0 0 0 4px rgba(0, 82, 217, 0.14), 0 10px 28px rgba(0, 82, 217, 0.16);
   }
   .q-stem {
     font-size: 34px;
@@ -177,82 +201,81 @@
     color: var(--text);
     word-break: break-word;
   }
-  .q-options {
+
+  .options-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .options-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px 16px;
+    gap: 14px 16px;
   }
-  .q-options.single-col {
+  .options-grid.single-col {
     grid-template-columns: 1fr;
+    gap: 11px;
   }
-  .opt-item {
+  .opt-card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 2px solid #DCE6F5;
+    padding: 18px 20px;
     display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 16px;
-    border-radius: 12px;
-    background: #F8FAFC;
-    border: 2px solid #E2E8F0;
-    font-size: 24px;
-    line-height: 1.38;
-    font-weight: 600;
-    color: #1E293B;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 5px 16px rgba(10, 46, 115, 0.05);
     transition: all 0.25s;
   }
   .opt-key {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
     background: var(--geely-sky);
     color: var(--geely-blue);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-weight: 900;
-    font-size: 18px;
+    font-size: 21px;
     flex-shrink: 0;
-    margin-top: 1px;
   }
   .opt-text {
-    flex: 1;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.38;
+    color: #1E293B;
     word-break: break-word;
+    flex: 1;
   }
-  .opt-item.correct {
+  .opt-card.correct {
     background: var(--green-bg);
     border-color: var(--green);
-    color: #065F46;
-    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.16);
+    box-shadow: 0 8px 22px rgba(5, 150, 105, 0.18);
   }
-  .opt-item.correct .opt-key {
+  .opt-card.correct .opt-key {
     background: var(--green);
     color: #fff;
   }
+  .opt-card.correct .opt-text {
+    color: #065F46;
+  }
+
   .answer-strip {
-    margin-top: 14px;
-    padding: 12px 18px;
-    border-radius: 12px;
+    padding: 12px 22px;
+    border-radius: 14px;
     background: var(--green-bg);
     border: 2px solid var(--green);
     display: none;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     flex-shrink: 0;
   }
-  .answer-strip.show {
-    display: flex;
-  }
-  .answer-strip .ans-label {
-    font-size: 18px;
-    font-weight: 800;
-    color: #065F46;
-  }
-  .answer-strip .ans-val {
-    font-size: 28px;
-    font-weight: 900;
-    color: var(--green);
-    letter-spacing: 2px;
-  }
+  .answer-strip.show { display: flex; }
+  .answer-strip .ans-label { font-size: 18px; font-weight: 800; color: #065F46; }
+  .answer-strip .ans-val { font-size: 28px; font-weight: 900; color: var(--green); }
 
   .side-panel {
     display: flex;
@@ -298,43 +321,21 @@
     box-shadow: 0 8px 24px rgba(10, 46, 115, 0.05);
     gap: 8px;
   }
-  .status-card.win {
-    background: linear-gradient(160deg, #ECFDF5 0%, #FFFFFF 100%);
-    border-color: var(--green);
-  }
-  .status-card.void {
-    background: linear-gradient(160deg, #FFF1F2 0%, #FFFFFF 100%);
-    border-color: var(--red);
-  }
-  .status-card.rebuzz {
-    background: linear-gradient(160deg, #FFFBEB 0%, #FFFFFF 100%);
-    border-color: var(--amber);
-  }
-  .status-sub {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--muted);
-  }
-  .status-main {
-    font-size: 52px;
-    font-weight: 900;
-    color: var(--geely-deep);
-    line-height: 1.15;
-  }
+  .status-card.win { background: linear-gradient(160deg, #ECFDF5 0%, #FFFFFF 100%); border-color: var(--green); }
+  .status-card.void { background: linear-gradient(160deg, #FFF1F2 0%, #FFFFFF 100%); border-color: var(--red); }
+  .status-card.rebuzz { background: linear-gradient(160deg, #FFFBEB 0%, #FFFFFF 100%); border-color: var(--amber); }
+  .status-sub { font-size: 18px; font-weight: 700; color: var(--muted); }
+  .status-main { font-size: 50px; font-weight: 900; color: var(--geely-deep); line-height: 1.15; }
   .status-card.win .status-main { color: var(--green); }
   .status-card.void .status-main { color: var(--red); font-size: 36px; }
-  .status-name {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--text);
-  }
+  .status-name { font-size: 22px; font-weight: 700; color: var(--text); }
   .banned-tip {
     margin-top: 6px;
     font-size: 14px;
     font-weight: 700;
     color: #B45309;
     background: #FEF3C7;
-    padding: 4px 10px;
+    padding: 4px 12px;
     border-radius: 999px;
   }
 
@@ -363,42 +364,18 @@
     border-color: var(--geely-blue);
     box-shadow: 0 4px 12px rgba(0, 82, 217, 0.14);
   }
-  .score-cell.tiebreak-in {
-    border-color: var(--amber);
-    background: #FFFBEB;
-  }
-  .score-cell.dim {
-    opacity: 0.35;
-  }
-  .score-cell.flash {
-    animation: scorePulse 0.7s ease;
-  }
+  .score-cell.tiebreak-in { border-color: var(--amber); background: #FFFBEB; }
+  .score-cell.dim { opacity: 0.35; }
+  .score-cell.flash { animation: scorePulse 0.7s ease; }
   @keyframes scorePulse {
     0% { transform: scale(1); background: #D1FAE5; border-color: var(--green); }
     50% { transform: scale(1.06); background: #A7F3D0; border-color: var(--green); }
     100% { transform: scale(1); }
   }
-  .sc-group {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--geely-blue);
-  }
-  .sc-name {
-    font-size: 13px;
-    color: var(--muted);
-    margin: 2px 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .sc-val {
-    font-size: 28px;
-    font-weight: 900;
-    color: var(--text);
-    line-height: 1.1;
-  }
+  .sc-group { font-size: 13px; font-weight: 800; color: var(--geely-blue); }
+  .sc-name { font-size: 13px; color: var(--muted); margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-val { font-size: 28px; font-weight: 900; color: var(--text); line-height: 1.1; }
   .score-cell.leading .sc-val { color: var(--geely-blue); }
-
   .hidden { display: none !important; }
 </style>
 </head>
@@ -411,28 +388,42 @@
     </div>
     <div class="topbar-right">
       <span class="pill pill-tiebreak hidden" id="tiebreakPill"></span>
-      <span class="pill pill-type hidden" id="typePill"></span>
-      <span class="pill" id="qNumPill">等待出题</span>
-      <span class="pill" id="phasePill">待机</span>
+      <span class="pill" id="qNumPill">待开赛</span>
+      <span class="pill" id="phasePill">准备就绪</span>
       <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔊 音效已开</button>
     </div>
   </header>
 
   <main class="main">
-    <section class="question-card" id="questionCard">
-      <div class="q-header" id="qHeader">
-        <span class="q-tag hidden" id="qTypeTag"></span>
-        <span class="q-chapter" id="qChapter"></span>
-      </div>
-      <div class="q-content" id="qContent">
-        <div class="q-stem" id="qStem">请主持人出题</div>
-        <div class="q-options hidden" id="qOptions"></div>
-      </div>
-      <div class="answer-strip" id="answerStrip">
-        <span class="ans-label">正确答案</span>
-        <span class="ans-val" id="answerVal"></span>
-      </div>
-    </section>
+    <div class="stage-col">
+      <section class="standby-card" id="standbyCard">
+        <div class="standby-badge" id="standbyBadge">赛前准备</div>
+        <div class="standby-title" id="standbyTitle">吉利汽车“春笋计划”知识竞赛</div>
+        <div class="standby-meta">
+          <div class="standby-stat">
+            <div class="k">本轮题量</div>
+            <div class="v" id="standbyTotal">待设置</div>
+          </div>
+          <div class="standby-stat">
+            <div class="k">已入场队伍</div>
+            <div class="v" id="standbyPlayers">0 / 10</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="question-stage hidden" id="questionStage">
+        <div class="stem-card" id="stemCard">
+          <div class="q-stem" id="qStem"></div>
+        </div>
+        <div class="options-wrap" id="optionsWrap">
+          <div class="options-grid" id="optionsGrid"></div>
+        </div>
+        <div class="answer-strip" id="answerStrip">
+          <span class="ans-label">正确答案</span>
+          <span class="ans-val" id="answerVal"></span>
+        </div>
+      </section>
+    </div>
 
     <aside class="side-panel">
       <div class="timer-card">
@@ -440,7 +431,7 @@
         <div class="timer-num" id="timerNum">—</div>
       </div>
       <div class="status-card" id="statusCard">
-        <div class="status-sub" id="statusSub">等待开始</div>
+        <div class="status-sub" id="statusSub">等待开赛</div>
         <div class="status-main" id="statusMain">—</div>
         <div class="status-name" id="statusName"></div>
         <div class="banned-tip hidden" id="bannedTip"></div>
@@ -485,7 +476,7 @@ function toggleSound() {
   btn.classList.toggle('off', !soundEnabled);
   if (soundEnabled) {
     ensureAudio();
-    playTone(880, 0.08, 'sine', 0.12);
+    playTone(880, 0.08, 'sine', 0.14);
   }
 }
 
@@ -538,69 +529,44 @@ function serverNow() {
   return Date.now() + clockOffset;
 }
 
-async function poll() {
-  const t0 = Date.now();
-  try {
-    const res = await fetch('/api/display/state', { cache: 'no-store' });
-    const t1 = Date.now();
-    const s = await res.json();
-    if (!s.ok) return;
-    if (s.serverTime) {
-      const rtt = t1 - t0;
-      const est = s.serverTime + rtt / 2 - t1;
-      if (rtt < bestRtt + 80) {
-        bestRtt = Math.min(bestRtt, rtt);
-        clockOffset = est;
-      } else {
-        clockOffset = clockOffset * 0.7 + est * 0.3;
-      }
-    }
-    latestState = s;
-    render(s);
-  } catch {}
-}
-
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 }
 
-function fitQuestionTypography() {
-  const content = document.getElementById('qContent');
+function fitTypography() {
+  const stage = document.getElementById('questionStage');
   const stem = document.getElementById('qStem');
-  const optsEl = document.getElementById('qOptions');
-  if (!content || !stem) return;
+  const grid = document.getElementById('optionsGrid');
+  if (!stage || stage.classList.contains('hidden')) return;
 
-  const optNodes = optsEl.querySelectorAll('.opt-item');
-  const maxOptLen = Array.from(optNodes).reduce((m, el) => Math.max(m, el.textContent.length), 0);
-  const useSingleCol = optNodes.length === 0 || maxOptLen > 18 || optNodes.length > 4;
-  optsEl.classList.toggle('single-col', useSingleCol);
+  const cards = grid.querySelectorAll('.opt-card');
+  const maxLen = Array.from(cards).reduce((m, el) => Math.max(m, el.textContent.length), 0);
+  grid.classList.toggle('single-col', maxLen > 20);
 
-  let stemSize = 36;
+  let stemSize = 34;
   let optSize = 24;
-  let padV = 12;
-  let gap = 16;
+  let padV = 18;
 
-  for (let step = 0; step < 18; step++) {
+  for (let i = 0; i < 18; i++) {
     stem.style.fontSize = stemSize + 'px';
-    content.style.gap = gap + 'px';
-    optNodes.forEach(n => {
-      n.style.fontSize = optSize + 'px';
-      n.style.padding = `${padV}px 16px`;
+    cards.forEach(c => {
+      c.style.padding = `${padV}px 20px`;
+      const t = c.querySelector('.opt-text');
+      if (t) t.style.fontSize = optSize + 'px';
     });
-    if (content.scrollHeight <= content.clientHeight + 2) break;
-    stemSize = Math.max(18, stemSize - 2);
+    if (stage.scrollHeight <= stage.clientHeight + 2) break;
+    stemSize = Math.max(19, stemSize - 1.8);
     optSize = Math.max(15, optSize - 1.2);
-    padV = Math.max(6, padV - 0.8);
-    gap = Math.max(8, gap - 1);
+    padV = Math.max(8, padV - 1.2);
   }
 }
 
 function render(s) {
-  if (s.quizTitle) {
-    document.getElementById('quizTitle').textContent = s.quizTitle;
-  }
+  const title = s.quizTitle || '吉利汽车“春笋计划”知识竞赛';
+  document.getElementById('quizTitle').textContent = title;
+  document.getElementById('standbyTitle').textContent = title;
 
   const tiePill = document.getElementById('tiebreakPill');
   if (s.tiebreakActive && s.tiebreakGroups && s.tiebreakGroups.length > 0) {
@@ -610,89 +576,55 @@ function render(s) {
     tiePill.classList.add('hidden');
   }
 
-  const q = s.question;
-  const typePill = document.getElementById('typePill');
-  const qTypeTag = document.getElementById('qTypeTag');
-  if (q && q.stem) {
-    const isMulti = q.type === 'multiple';
-    typePill.classList.remove('hidden');
-    typePill.textContent = isMulti ? '多选题' : '单选题';
-    qTypeTag.classList.remove('hidden');
-    qTypeTag.textContent = isMulti ? '多选' : '单选';
-    qTypeTag.classList.toggle('multi', isMulti);
-    document.getElementById('qChapter').textContent = q.chapter || '';
+  const started = s.questionNumber > 0 && s.question && s.question.stem;
+  document.getElementById('standbyCard').classList.toggle('hidden', !!started);
+  document.getElementById('questionStage').classList.toggle('hidden', !started);
+
+  if (!started) {
+    document.getElementById('standbyBadge').textContent = s.totalQuestions > 0 ? '已抽题 · 等待开赛' : '赛前准备';
+    document.getElementById('standbyTotal').textContent = s.totalQuestions > 0 ? `${s.totalQuestions} 题` : '待设置';
+    document.getElementById('standbyPlayers').textContent = `${s.playerCount || 0} / 10`;
+    document.getElementById('qNumPill').textContent = s.totalQuestions > 0 ? `共 ${s.totalQuestions} 题` : '待开赛';
+    document.getElementById('phasePill').textContent = '准备就绪';
   } else {
-    typePill.classList.add('hidden');
-    qTypeTag.classList.add('hidden');
-    document.getElementById('qChapter').textContent = '';
-  }
+    document.getElementById('qNumPill').textContent =
+      `${s.tiebreakActive ? '附加赛 ' : ''}第 ${s.questionNumber} / ${s.totalQuestions} 题`;
+    const phaseMap = {
+      idle: '待机',
+      countdown: '准备中',
+      open: s.rebuzzCount > 0 ? '补抢中' : '抢答中',
+      locked: '已锁定',
+      timeout: '已超时',
+      void: '本题作废',
+      revealed: '已揭晓'
+    };
+    document.getElementById('phasePill').textContent = phaseMap[s.phase] || s.phase;
 
-  document.getElementById('qNumPill').textContent = s.questionNumber > 0
-    ? `${s.tiebreakActive ? '附加赛 ' : ''}第 ${s.questionNumber} / ${s.totalQuestions} 题`
-    : '等待出题';
+    const renderKey = JSON.stringify([s.questionNumber, s.question.stem, s.question.options, s.answerRevealed, s.revealedAnswer || '']);
+    if (renderKey !== lastRenderKey) {
+      lastRenderKey = renderKey;
+      document.getElementById('qStem').textContent = s.question.stem;
+      const ans = s.answerRevealed ? (s.revealedAnswer || '') : '';
+      document.getElementById('optionsGrid').innerHTML = (s.question.options || []).map(o => `
+        <div class="opt-card ${ans === o.key ? 'correct' : ''}">
+          <span class="opt-key">${escapeHtml(o.key)}</span>
+          <span class="opt-text">${escapeHtml(o.text)}</span>
+        </div>
+      `).join('');
 
-  const phaseMap = {
-    idle: '待机',
-    countdown: '准备中',
-    open: s.rebuzzCount > 0 ? '补抢中' : '抢答中',
-    locked: '已锁定',
-    timeout: '已超时',
-    void: '本题作废',
-    revealed: '已揭晓'
-  };
-  document.getElementById('phasePill').textContent = phaseMap[s.phase] || s.phase;
-
-  const renderKey = JSON.stringify([
-    q ? q.id : 0,
-    q ? q.stem : '',
-    q ? q.options : [],
-    s.answerRevealed,
-    s.revealedAnswer || ''
-  ]);
-
-  if (renderKey !== lastRenderKey) {
-    lastRenderKey = renderKey;
-    const stemEl = document.getElementById('qStem');
-    const optsEl = document.getElementById('qOptions');
-    if (q && q.stem) {
-      stemEl.textContent = q.stem;
-      if (q.options && q.options.length > 0) {
-        const ansLetters = new Set((s.answerRevealed && s.revealedAnswer ? s.revealedAnswer : '').split(''));
-        optsEl.classList.remove('hidden');
-        optsEl.innerHTML = q.options.map(o => {
-          const isRight = s.answerRevealed && ansLetters.has(o.key);
-          return `
-            <div class="opt-item ${isRight ? 'correct' : ''}">
-              <span class="opt-key">${escapeHtml(o.key)}</span>
-              <span class="opt-text">${escapeHtml(o.text)}</span>
-            </div>
-          `;
-        }).join('');
+      const strip = document.getElementById('answerStrip');
+      if (s.answerRevealed && s.revealedAnswer) {
+        strip.classList.add('show');
+        document.getElementById('answerVal').textContent = s.revealedAnswer;
       } else {
-        optsEl.classList.add('hidden');
-        optsEl.innerHTML = '';
+        strip.classList.remove('show');
       }
-    } else {
-      stemEl.textContent = '请主持人出题';
-      optsEl.classList.add('hidden');
-      optsEl.innerHTML = '';
+      requestAnimationFrame(fitTypography);
     }
-
-    const strip = document.getElementById('answerStrip');
-    if (s.answerRevealed && s.revealedAnswer) {
-      strip.classList.add('show');
-      document.getElementById('answerVal').textContent = s.revealedAnswer;
-    } else {
-      strip.classList.remove('show');
-    }
-
-    requestAnimationFrame(fitQuestionTypography);
   }
 
   if (s.soundEvent && s.soundEvent.id && s.soundEvent.id !== lastSoundEventId) {
-    if (lastSoundEventId !== 0) {
-      playSoundEvent(s.soundEvent.type);
-    }
+    if (lastSoundEventId !== 0) playSoundEvent(s.soundEvent.type);
     lastSoundEventId = s.soundEvent.id;
   }
 
@@ -701,7 +633,7 @@ function render(s) {
 }
 
 function renderStatusCard(s) {
-  const qCard = document.getElementById('questionCard');
+  const stemCard = document.getElementById('stemCard');
   const sCard = document.getElementById('statusCard');
   const sSub = document.getElementById('statusSub');
   const sMain = document.getElementById('statusMain');
@@ -709,11 +641,9 @@ function renderStatusCard(s) {
   const bTip = document.getElementById('bannedTip');
 
   const now = serverNow();
-  const effectivePhase = (s.phase === 'countdown' && s.prepareEnd && now >= s.prepareEnd)
-    ? 'open'
-    : s.phase;
+  const effectivePhase = (s.phase === 'countdown' && s.prepareEnd && now >= s.prepareEnd) ? 'open' : s.phase;
 
-  qCard.classList.toggle('buzzing', effectivePhase === 'open');
+  stemCard.classList.toggle('buzzing', effectivePhase === 'open');
   sCard.classList.remove('win', 'void', 'rebuzz');
 
   if (s.bannedGroups && s.bannedGroups.length > 0 && effectivePhase !== 'void') {
@@ -723,7 +653,11 @@ function renderStatusCard(s) {
     bTip.classList.add('hidden');
   }
 
-  if (effectivePhase === 'countdown') {
+  if (s.questionNumber === 0) {
+    sSub.textContent = '等待开赛';
+    sMain.textContent = '—';
+    sName.textContent = '';
+  } else if (effectivePhase === 'countdown') {
     sSub.textContent = s.rebuzzCount > 0 ? '补抢准备' : '准备抢答';
     sMain.textContent = '准备';
     sName.textContent = '';
@@ -748,7 +682,7 @@ function renderStatusCard(s) {
     sMain.textContent = '无人抢答';
     sName.textContent = '';
   } else {
-    sSub.textContent = '等待开始';
+    sSub.textContent = '等待抢答';
     sMain.textContent = '—';
     sName.textContent = '';
   }
@@ -845,10 +779,35 @@ function tickClock() {
   numEl.textContent = '—';
 }
 
-window.addEventListener('resize', fitQuestionTypography);
-setInterval(poll, 600);
+async function pollLoop() {
+  const t0 = Date.now();
+  let nextDelay = 1200;
+  try {
+    const res = await fetch('/api/display/state', { cache: 'no-store' });
+    const t1 = Date.now();
+    const s = await res.json();
+    if (s.ok) {
+      if (s.serverTime) {
+        const rtt = t1 - t0;
+        const est = s.serverTime + rtt / 2 - t1;
+        if (rtt < bestRtt + 80) {
+          bestRtt = Math.min(bestRtt, rtt);
+          clockOffset = est;
+        } else {
+          clockOffset = clockOffset * 0.7 + est * 0.3;
+        }
+      }
+      latestState = s;
+      render(s);
+      if (s.phase === 'countdown' || s.phase === 'open') nextDelay = 600;
+    }
+  } catch {}
+  setTimeout(pollLoop, nextDelay);
+}
+
+window.addEventListener('resize', fitTypography);
 setInterval(tickClock, 100);
-poll();
+pollLoop();
 </script>
 </body>
 </html>

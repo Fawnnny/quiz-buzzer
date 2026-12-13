@@ -37,9 +37,31 @@
     flex-wrap: wrap;
   }
   .topbar-title { font-size: 19px; font-weight: 800; }
-  .topbar-meta { display: flex; gap: 14px; font-size: 14px; flex-wrap: wrap; }
+  .topbar-meta { display: flex; gap: 10px; font-size: 14px; flex-wrap: wrap; }
   .topbar-meta span { background: rgba(255,255,255,0.16); padding: 4px 12px; border-radius: 999px; font-weight: 700; }
   .topbar-meta .tie-tag { background: #F59E0B; color: #0F172A; }
+
+  .toast {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: #0F172A;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 999;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 
   .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
   .card {
@@ -71,23 +93,36 @@
     font-family: inherit;
   }
   button {
-    padding: 9px 15px;
-    border-radius: 9px;
+    padding: 10px 15px;
+    border-radius: 10px;
     border: none;
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
-    transition: opacity 0.15s, transform 0.08s;
+    box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14);
+    transition: transform 0.08s, box-shadow 0.08s, opacity 0.15s;
+    user-select: none;
   }
-  button:active:not(:disabled) { transform: scale(0.98); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:active:not(:disabled), button.pressed {
+    transform: translateY(2px) scale(0.98);
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.14);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  button.loading {
+    opacity: 0.72;
+    pointer-events: none;
+  }
   .btn { background: #E2E8F0; color: #1E293B; }
   .btn-primary { background: var(--geely-blue); color: #fff; }
   .btn-green { background: var(--green); color: #fff; }
   .btn-red { background: var(--red); color: #fff; }
   .btn-amber { background: #F59E0B; color: #0F172A; }
   .btn-outline { background: #fff; color: var(--geely-blue); border: 1.5px solid var(--geely-blue); }
-  .btn-sm { padding: 5px 10px; font-size: 13px; }
+  .btn-sm { padding: 6px 10px; font-size: 13px; }
 
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
   .row > * { flex: 1; min-width: 100px; }
@@ -129,8 +164,8 @@
   .q-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   @media (max-width: 720px) { .q-opts { grid-template-columns: 1fr; } }
   .q-opt {
-    padding: 7px 10px;
-    border-radius: 8px;
+    padding: 8px 11px;
+    border-radius: 9px;
     background: #fff;
     border: 1.5px solid #E2E8F0;
     font-size: 14px;
@@ -171,7 +206,7 @@
   .tie-item input { width: auto; margin: 0; }
 
   .pool-list {
-    max-height: 240px;
+    max-height: 230px;
     overflow-y: auto;
     border: 1.5px solid #E2E8F0;
     border-radius: 10px;
@@ -198,11 +233,13 @@
 </style>
 </head>
 <body>
+<div class="toast" id="toast"></div>
+
 <div class="topbar">
   <div class="topbar-title">春笋计划知识竞赛 · 控台</div>
   <div class="topbar-meta hidden" id="topMeta">
-    <span id="phaseText">待机</span>
-    <span id="qNumText">未出题</span>
+    <span id="phaseText">准备就绪</span>
+    <span id="qNumText">待开赛</span>
     <span id="onlineCount">0 / 10 组</span>
     <span id="unusedText">未抽 0 题</span>
     <span class="tie-tag hidden" id="tieTopTag">附加赛</span>
@@ -224,11 +261,11 @@
       <div class="live-strip">
         <div class="winner-box" id="winnerBox">
           <div class="winner-value" id="winnerValue">—</div>
-          <div class="winner-sub" id="winnerSub">等待开始</div>
+          <div class="winner-sub" id="winnerSub">等待开赛</div>
         </div>
         <div>
           <div class="q-display">
-            <div class="q-stem" id="currentStem">请先导入题库并切题</div>
+            <div class="q-stem" id="currentStem">待开赛：请先设置本轮题量并点击下一题</div>
             <div class="q-opts" id="currentOpts"></div>
           </div>
 
@@ -252,18 +289,18 @@
           </div>
 
           <div class="control-grid">
-            <button class="btn" onclick="prevQuestion()">上一题</button>
-            <button class="btn-primary" onclick="nextQuestion()">下一题</button>
-            <button class="btn-primary" onclick="openBuzz()">开始抢答</button>
-            <button class="btn-amber" id="rebuzzBtn" onclick="openRebuzz()" disabled>开放补抢</button>
-            <button class="btn-green" id="correctBtn" onclick="judge(true)" disabled>答对加分</button>
-            <button class="btn-red" id="wrongBtn" onclick="judge(false)" disabled>答错</button>
-            <button class="btn-amber" onclick="revealAnswer()">揭晓答案</button>
-            <button class="btn-outline" id="undoBtn" onclick="undoScore()" disabled>撤销计分</button>
+            <button class="btn" onclick="prevQuestion(this)">上一题</button>
+            <button class="btn-primary" onclick="nextQuestion(this)">下一题</button>
+            <button class="btn-primary" onclick="openBuzz(this)">开始抢答</button>
+            <button class="btn-amber" id="rebuzzBtn" onclick="openRebuzz(this)" disabled>开放补抢</button>
+            <button class="btn-green" id="correctBtn" onclick="judge(true, this)" disabled>答对加分</button>
+            <button class="btn-red" id="wrongBtn" onclick="judge(false, this)" disabled>答错</button>
+            <button class="btn-amber" onclick="revealAnswer(this)">揭晓答案</button>
+            <button class="btn-outline" id="undoBtn" onclick="undoScore(this)" disabled>撤销计分</button>
           </div>
           <div class="row" style="margin-top:8px">
-            <button class="btn btn-sm" onclick="lockBuzz()">手动锁定</button>
-            <button class="btn btn-sm" onclick="resetBuzz()">重置本题</button>
+            <button class="btn btn-sm" onclick="lockBuzz(this)">手动锁定</button>
+            <button class="btn btn-sm" onclick="resetBuzz(this)">重置本题</button>
           </div>
         </div>
       </div>
@@ -273,13 +310,28 @@
       <div>
         <div class="card">
           <div class="card-title">
+            <span>出题设置</span>
+            <span class="muted" id="poolMeta">题库加载中</span>
+          </div>
+          <div class="row">
+            <div>
+              <label>本轮随机抽题数量</label>
+              <input id="roundCount" type="number" value="30" min="1" max="300">
+            </div>
+            <button class="btn-primary" onclick="initRound(this)">生成本轮题目</button>
+          </div>
+          <div class="pool-list" id="poolList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
             <span>附加赛</span>
             <button class="btn-outline btn-sm" onclick="autoPickTied()">勾选最高分同分组</button>
           </div>
           <div class="tie-checks" id="tieChecks"></div>
           <div class="row">
             <div>
-              <label>抽取题数（1-10，从剩余未抽题库抽取）</label>
+              <label>加抽题数（从剩余未抽题库抽取）</label>
               <select id="tieCount">
                 <option value="1">1 题</option>
                 <option value="2">2 题</option>
@@ -293,27 +345,9 @@
                 <option value="10">10 题</option>
               </select>
             </div>
-            <button class="btn-amber" onclick="startTiebreak()">启动附加赛</button>
-            <button class="btn hidden" id="endTieBtn" onclick="endTiebreak()">结束附加赛</button>
+            <button class="btn-amber" onclick="startTiebreak(this)">启动附加赛</button>
+            <button class="btn hidden" id="endTieBtn" onclick="endTiebreak(this)">结束附加赛</button>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>题库注入</span>
-            <span class="muted" id="poolMeta">未导入</span>
-          </div>
-          <div class="row">
-            <div style="flex:2">
-              <input id="jsonFile" type="file" accept=".json,application/json">
-            </div>
-            <div>
-              <label>抽取题数(0=全部)</label>
-              <input id="pickCount" type="number" value="0" min="0">
-            </div>
-            <button class="btn-primary" onclick="importQuestions()">导入 JSON</button>
-          </div>
-          <div class="pool-list" id="poolList"></div>
         </div>
       </div>
 
@@ -321,7 +355,7 @@
         <div class="card">
           <div class="card-title">
             <span>计分板</span>
-            <button class="btn btn-sm" onclick="resetScores()">清空分数</button>
+            <button class="btn btn-sm" onclick="resetScores(this)">清空分数</button>
           </div>
           <table>
             <thead><tr><th>组号</th><th>队伍</th><th>分数</th><th>调整</th></tr></thead>
@@ -333,8 +367,8 @@
           <div class="card-title">
             <span>已加入选手</span>
             <div style="display:flex;gap:6px">
-              <button class="btn-red btn-sm" onclick="clearPlayers()">清空选手</button>
-              <button class="btn btn-sm" onclick="resetAll()">重置整场</button>
+              <button class="btn-red btn-sm" onclick="clearPlayers(this)">清空选手</button>
+              <button class="btn btn-sm" onclick="resetAll(this)">重置整场</button>
             </div>
           </div>
           <table>
@@ -349,10 +383,12 @@
 
 <script>
 let password = sessionStorage.getItem('adminPassword') || '';
-let pollTimer = null;
+let pollTimeout = null;
 let lastState = null;
 let lastPoolHash = '';
 let lastQHash = '';
+let actionBusy = false;
+let toastTimer = null;
 
 const tieChecksEl = document.getElementById('tieChecks');
 for (let g = 1; g <= 10; g++) {
@@ -360,6 +396,14 @@ for (let g = 1; g <= 10; g++) {
   lbl.className = 'tie-item';
   lbl.innerHTML = `<input type="checkbox" value="${g}" class="tie-cb">第 ${g} 组`;
   tieChecksEl.appendChild(lbl);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
 }
 
 function escapeHtml(s) {
@@ -382,27 +426,32 @@ async function login() {
     document.getElementById('mainView').classList.remove('hidden');
     document.getElementById('topMeta').classList.remove('hidden');
     render(data);
-    if (pollTimer) clearInterval(pollTimer);
-    pollTimer = setInterval(poll, 700);
+    if (pollTimeout) clearTimeout(pollTimeout);
+    pollLoop();
   } catch {
     document.getElementById('loginError').textContent = '网络错误';
   }
 }
 
-async function poll() {
+async function pollLoop() {
   if (!password) return;
+  let nextDelay = 1200;
   try {
     const res = await fetch(`/api/admin/state?password=${encodeURIComponent(password)}`, { cache: 'no-store' });
     const s = await res.json();
-    if (!s.ok) return;
-    render(s);
+    if (s.ok) {
+      render(s);
+      if (s.phase === 'countdown' || s.phase === 'open') nextDelay = 700;
+    }
   } catch {}
+  pollTimeout = setTimeout(pollLoop, nextDelay);
 }
 
 function render(s) {
   lastState = s;
+  const started = s.questionNumber > 0;
   const phaseMap = {
-    idle: '待机',
+    idle: started ? '待机' : '准备就绪',
     countdown: '准备倒计时',
     open: s.rebuzzCount > 0 ? '补抢中' : '抢答中',
     locked: '已锁定',
@@ -411,14 +460,12 @@ function render(s) {
     revealed: '已揭晓'
   };
   document.getElementById('phaseText').textContent = phaseMap[s.phase] || s.phase;
-  document.getElementById('qNumText').textContent = s.questionNumber > 0
+  document.getElementById('qNumText').textContent = started
     ? `${s.tiebreakActive ? '附加赛 ' : ''}第 ${s.questionNumber} / ${s.totalQuestions} 题`
-    : '未出题';
+    : (s.totalQuestions > 0 ? `共 ${s.totalQuestions} 题 · 待开赛` : '待开赛');
   document.getElementById('onlineCount').textContent = `${s.players.length} / 10 组`;
   document.getElementById('unusedText').textContent = `未抽 ${s.unusedCount} 题`;
-  document.getElementById('poolMeta').textContent = s.allPoolCount > 0
-    ? `总题库 ${s.allPoolCount} 题 · 本轮 ${s.totalQuestions} 题`
-    : '未导入';
+  document.getElementById('poolMeta').textContent = `总题库 ${s.bankTotal} 题 · 本轮 ${s.totalQuestions} 题`;
 
   const tieTop = document.getElementById('tieTopTag');
   const endTieBtn = document.getElementById('endTieBtn');
@@ -436,7 +483,10 @@ function render(s) {
   const ws = document.getElementById('winnerSub');
   wb.classList.remove('active', 'void');
 
-  if ((s.phase === 'locked' || s.phase === 'revealed') && s.winner) {
+  if (!started) {
+    wv.textContent = '待开赛';
+    ws.textContent = s.totalQuestions > 0 ? `已抽取 ${s.totalQuestions} 题，点击下一题开赛` : '请先生成本轮题目';
+  } else if ((s.phase === 'locked' || s.phase === 'revealed') && s.winner) {
     wb.classList.add('active');
     wv.textContent = `第 ${s.winner.group} 组`;
     ws.textContent = `${s.winner.name}${s.judgedThisQuestion ? ' · 已判分' : ''}`;
@@ -455,7 +505,7 @@ function render(s) {
     ws.textContent = s.bannedGroups.length ? `禁抢：第 ${s.bannedGroups.join('、')} 组` : '等待选手按键';
   } else {
     wv.textContent = '—';
-    ws.textContent = '等待开始';
+    ws.textContent = '等待开始抢答';
   }
 
   const canJudge = !!(s.winner && !s.judgedThisQuestion && s.phase !== 'void');
@@ -466,22 +516,22 @@ function render(s) {
   undoBtn.disabled = !s.canUndo;
   undoBtn.title = s.lastUndoLabel ? `撤销：${s.lastUndoLabel}` : '';
 
-  const qHash = JSON.stringify([s.currentIndex, s.question, s.currentAnswer, s.answerRevealed]);
+  const qHash = JSON.stringify([s.currentIndex, s.question, s.currentAnswer, s.totalQuestions]);
   if (qHash !== lastQHash) {
     lastQHash = qHash;
     const stemEl = document.getElementById('currentStem');
     const optsEl = document.getElementById('currentOpts');
     if (s.question && s.question.stem) {
-      const tag = s.question.type === 'multiple' ? '【多选】' : '【单选】';
-      stemEl.textContent = `${tag}${s.question.stem}`;
-      const ansSet = new Set((s.currentAnswer || '').split(''));
+      stemEl.textContent = s.question.stem;
       optsEl.innerHTML = (s.question.options || []).map(o => `
-        <div class="q-opt ${ansSet.has(o.key) ? 'ans' : ''}">
+        <div class="q-opt ${s.currentAnswer === o.key ? 'ans' : ''}">
           <b>${escapeHtml(o.key)}.</b> ${escapeHtml(o.text)}
         </div>
       `).join('');
     } else {
-      stemEl.textContent = '请先导入题库并切题';
+      stemEl.textContent = s.totalQuestions > 0
+        ? `本轮已随机抽取 ${s.totalQuestions} 题，点击「下一题」开始比赛`
+        : '请先在下方设置题量并点击「生成本轮题目」';
       optsEl.innerHTML = '';
     }
   }
@@ -495,12 +545,12 @@ function render(s) {
       listEl.innerHTML = s.poolPreview.map(item => `
         <div class="pool-item ${item.index === s.currentIndex ? 'current' : ''}" onclick="jumpTo(${item.index})">
           <span>${item.index + 1}.</span>
-          <span>${escapeHtml(item.summary)}</span>
+          <span>${escapeHtml(item.stem)}</span>
         </div>
       `).join('');
       listEl.scrollTop = prevScroll;
     } else {
-      listEl.innerHTML = '<div class="pool-item muted">暂无题目</div>';
+      listEl.innerHTML = '<div class="pool-item muted">尚未生成本轮题目</div>';
     }
   }
 
@@ -516,8 +566,8 @@ function render(s) {
         <td>${p ? escapeHtml(p.name) : '<span class="muted">未加入</span>'}</td>
         <td class="score-val">${score}</td>
         <td>
-          <button class="btn btn-sm" onclick="adjustScore(${g}, 1)">+1</button>
-          <button class="btn btn-sm" onclick="adjustScore(${g}, -1)">-1</button>
+          <button class="btn btn-sm" onclick="adjustScore(${g}, 1, this)">+1</button>
+          <button class="btn btn-sm" onclick="adjustScore(${g}, -1, this)">-1</button>
         </td>
       </tr>
     `;
@@ -532,72 +582,77 @@ function render(s) {
       <tr>
         <td><b>第 ${p.group} 组</b></td>
         <td>${escapeHtml(p.name)}</td>
-        <td><button class="btn-red btn-sm" onclick="kick('${p.id}')">踢出</button></td>
+        <td><button class="btn-red btn-sm" onclick="kick('${p.id}', this)">踢出</button></td>
       </tr>
     `).join('');
   }
 }
 
-async function action(act, payload = {}) {
-  const res = await fetch('/api/admin/action', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ password, action: act, payload })
-  });
-  const data = await res.json();
-  if (!data.ok) alert(data.error || '操作失败');
-  await poll();
-  return data;
-}
-
-async function importQuestions() {
-  const f = document.getElementById('jsonFile').files[0];
-  if (!f) { alert('请先选择 JSON 题库文件'); return; }
-  let parsed;
+async function action(act, payload = {}, btn = null, okMsg = '') {
+  if (actionBusy) return { ok: false };
+  actionBusy = true;
+  if (btn) btn.classList.add('loading', 'pressed');
   try {
-    parsed = JSON.parse(await f.text());
-  } catch (e) {
-    alert('JSON 格式错误: ' + e.message);
-    return;
+    const res = await fetch('/api/admin/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password, action: act, payload })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      showToast(data.error || '操作失败');
+    } else if (okMsg) {
+      showToast(okMsg);
+    }
+    if (pollTimeout) clearTimeout(pollTimeout);
+    await pollLoop();
+    return data;
+  } catch {
+    showToast('网络异常');
+    return { ok: false };
+  } finally {
+    if (btn) btn.classList.remove('loading', 'pressed');
+    setTimeout(() => { actionBusy = false; }, 180);
   }
-  const questions = Array.isArray(parsed) ? parsed : (parsed.questions || []);
-  if (!Array.isArray(questions) || questions.length === 0) {
-    alert('题库为空');
-    return;
-  }
-  const pickCount = Number(document.getElementById('pickCount').value) || 0;
-  const title = (!Array.isArray(parsed) && parsed.title) ? parsed.title : f.name.replace(/\.json$/i, '');
-  const res = await action('importQuestions', { questions, pickCount, title });
-  if (res.ok) alert(`导入成功：总题库 ${res.allTotal} 题，本轮抽取 ${res.total} 题`);
 }
 
-function prevQuestion() { action('prevFromPool'); }
-function nextQuestion() { action('nextFromPool'); }
-function jumpTo(index) { action('jumpToQuestion', { index }); }
-function openBuzz() {
+function initRound(btn) {
+  const count = Number(document.getElementById('roundCount').value) || 30;
+  if (lastState && lastState.totalQuestions > 0 && lastState.questionNumber > 0) {
+    if (!confirm('重新生成将重置本轮出题进度与分数，确定继续？')) return;
+  }
+  action('initRound', { count }, btn, `已随机生成 ${count} 题`);
+}
+function prevQuestion(btn) { action('prevFromPool', {}, btn, '已切至上一题'); }
+function nextQuestion(btn) { action('nextFromPool', {}, btn, '已切至下一题'); }
+function jumpTo(index) { action('jumpToQuestion', { index }, null, `已跳至第 ${index + 1} 题`); }
+function openBuzz(btn) {
   action('open', {
     prepareSeconds: Number(document.getElementById('prepareSeconds').value) || 0,
     seconds: Number(document.getElementById('seconds').value) || 10
-  });
+  }, btn, '已开始抢答');
 }
-function openRebuzz() {
+function openRebuzz(btn) {
   action('rebuzz', {
     prepareSeconds: Number(document.getElementById('prepareSeconds').value) || 0,
     seconds: Number(document.getElementById('seconds').value) || 10
-  });
+  }, btn, '已开放补抢');
 }
-function lockBuzz() { action('lock'); }
-function resetBuzz() { action('reset'); }
-function judge(correct) {
-  action('judge', {
-    correct,
-    points: Number(document.getElementById('points').value) || 1,
-    penalty: correct ? 0 : (Number(document.getElementById('penalty').value) || 0)
-  });
+function lockBuzz(btn) { action('lock', {}, btn, '已锁定'); }
+function resetBuzz(btn) { action('reset', {}, btn, '已重置本题'); }
+function judge(correct, btn) {
+  const points = Number(document.getElementById('points').value) || 1;
+  const penalty = correct ? 0 : (Number(document.getElementById('penalty').value) || 0);
+  action('judge', { correct, points, penalty }, btn, correct ? `已判答对 +${points}` : '已判答错');
 }
-function undoScore() { action('undoScore'); }
-function revealAnswer() { action('revealAnswer'); }
-function adjustScore(group, delta) { action('adjustScore', { group, delta }); }
+async function undoScore(btn) {
+  const res = await action('undoScore', {}, btn);
+  if (res.ok && res.undone) showToast(`已撤销：${res.undone}`);
+}
+function revealAnswer(btn) { action('revealAnswer', {}, btn, '已揭晓答案'); }
+function adjustScore(group, delta, btn) {
+  action('adjustScore', { group, delta }, btn, `第 ${group} 组 ${delta > 0 ? '+' : ''}${delta}`);
+}
 
 function autoPickTied() {
   if (!lastState) return;
@@ -607,29 +662,28 @@ function autoPickTied() {
     const sc = scores[String(g)] || 0;
     if (sc > maxScore) maxScore = sc;
   }
-  const cbs = document.querySelectorAll('.tie-cb');
-  cbs.forEach(cb => {
-    const sc = scores[String(cb.value)] || 0;
-    cb.checked = sc === maxScore;
+  document.querySelectorAll('.tie-cb').forEach(cb => {
+    cb.checked = (scores[String(cb.value)] || 0) === maxScore;
   });
+  showToast('已勾选当前最高分同分组');
 }
 
-function startTiebreak() {
+function startTiebreak(btn) {
   const groups = Array.from(document.querySelectorAll('.tie-cb:checked')).map(cb => Number(cb.value));
   const count = Number(document.getElementById('tieCount').value) || 3;
   if (groups.length < 2) {
-    alert('请至少勾选 2 个参赛组');
+    showToast('请至少勾选 2 个组');
     return;
   }
-  action('startTiebreak', { groups, count });
+  action('startTiebreak', { groups, count }, btn, `附加赛已启动（${count} 题）`);
 }
-function endTiebreak() {
-  if (confirm('确定结束附加赛？')) action('endTiebreak');
+function endTiebreak(btn) {
+  if (confirm('确定结束附加赛？')) action('endTiebreak', {}, btn, '已结束附加赛');
 }
-function resetScores() { if (confirm('确定清空所有分数？')) action('resetScores'); }
-function kick(id) { if (confirm('确定踢出该选手？')) action('kick', { playerId: id }); }
-function clearPlayers() { if (confirm('确定清空所有选手？')) action('clearPlayers'); }
-function resetAll() { if (confirm('确定重置整场比赛？这会清空题库、选手与分数')) action('resetAll'); }
+function resetScores(btn) { if (confirm('确定清空所有分数？')) action('resetScores', {}, btn, '已清空分数'); }
+function kick(id, btn) { if (confirm('确定踢出该选手？')) action('kick', { playerId: id }, btn, '已踢出选手'); }
+function clearPlayers(btn) { if (confirm('确定清空所有选手？')) action('clearPlayers', {}, btn, '已清空选手'); }
+function resetAll(btn) { if (confirm('确定重置整场比赛？')) action('resetAll', {}, btn, '已重置整场'); }
 
 if (password) login();
 </script>

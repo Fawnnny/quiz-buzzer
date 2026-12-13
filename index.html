@@ -10,7 +10,6 @@
     --geely-deep: #0A2E73;
     --geely-sky: #EBF3FF;
     --geely-border: #D6E4FF;
-    --bg: #F3F6FB;
     --card: #FFFFFF;
     --text: #0F172A;
     --muted: #64748B;
@@ -38,10 +37,7 @@
     justify-content: space-between;
     gap: 10px;
   }
-  .header-title {
-    font-size: 17px;
-    font-weight: 800;
-  }
+  .header-title { font-size: 17px; font-weight: 800; }
   .header-me {
     font-size: 13px;
     font-weight: 700;
@@ -84,10 +80,7 @@
     font-size: 16px;
     outline: none;
   }
-  input:focus, select:focus {
-    border-color: var(--geely-blue);
-    background: #fff;
-  }
+  input:focus, select:focus { border-color: var(--geely-blue); background: #fff; }
   .btn-primary {
     width: 100%;
     margin-top: 18px;
@@ -114,7 +107,6 @@
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 10px;
-    flex-wrap: wrap;
   }
   .badge {
     display: inline-block;
@@ -125,17 +117,17 @@
     background: var(--geely-sky);
     color: var(--geely-blue);
   }
-  .badge-multi { background: #FEF3C7; color: #B45309; }
   .badge-tie { background: #F59E0B; color: #0F172A; }
-  .score-pill {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--geely-blue);
-  }
+  .score-pill { font-size: 14px; font-weight: 800; color: var(--geely-blue); }
 
-  .q-stem {
-    font-size: 18px;
-    font-weight: 700;
+  .stem-box {
+    background: #F8FAFD;
+    border: 1.5px solid var(--geely-border);
+    border-left: 5px solid var(--geely-blue);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 17px;
+    font-weight: 800;
     line-height: 1.5;
     color: var(--text);
     word-break: break-word;
@@ -149,11 +141,11 @@
   .opt-row {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    padding: 9px 12px;
-    border-radius: 10px;
-    background: #F8FAFC;
-    border: 1.5px solid #E2E8F0;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: #FFFFFF;
+    border: 1.5px solid #DCE6F5;
     font-size: 15px;
     line-height: 1.4;
   }
@@ -164,15 +156,23 @@
     font-weight: 700;
   }
   .opt-k {
-    font-weight: 900;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--geely-sky);
     color: var(--geely-blue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13px;
     flex-shrink: 0;
   }
-  .opt-row.correct .opt-k { color: var(--green); }
+  .opt-row.correct .opt-k { background: var(--green); color: #fff; }
 
   .countdown-bar {
     text-align: center;
-    margin: 14px 0 8px;
+    margin: 6px 0 10px;
     font-size: 38px;
     font-weight: 900;
     color: var(--geely-blue);
@@ -183,7 +183,7 @@
 
   .buzz-btn {
     width: 100%;
-    padding: 34px 20px;
+    padding: 36px 20px;
     border-radius: 18px;
     border: none;
     font-size: 30px;
@@ -193,12 +193,10 @@
     background: linear-gradient(135deg, #0052D9 0%, #2563EB 100%);
     box-shadow: 0 10px 26px rgba(0, 82, 217, 0.34);
     cursor: pointer;
-    transition: transform 0.08s, box-shadow 0.2s, background 0.2s;
+    transition: transform 0.08s;
     user-select: none;
   }
-  .buzz-btn:active:not(:disabled) {
-    transform: scale(0.97);
-  }
+  .buzz-btn:active:not(:disabled) { transform: scale(0.96); }
   .buzz-btn.ready {
     background: linear-gradient(135deg, #E11D48 0%, #F43F5E 100%);
     box-shadow: 0 10px 28px rgba(225, 29, 72, 0.36);
@@ -226,16 +224,8 @@
     background: var(--geely-sky);
     color: var(--geely-deep);
   }
-  .result-banner.me {
-    background: var(--green-bg);
-    color: var(--green);
-    border: 1.5px solid var(--green);
-  }
-  .result-banner.void {
-    background: #FFF1F2;
-    color: var(--red);
-    border: 1.5px solid var(--red);
-  }
+  .result-banner.me { background: var(--green-bg); color: var(--green); border: 1.5px solid var(--green); }
+  .result-banner.void { background: #FFF1F2; color: var(--red); border: 1.5px solid var(--red); }
   .status-line {
     text-align: center;
     font-size: 14px;
@@ -281,12 +271,12 @@
     <div class="card">
       <div class="meta-row">
         <div>
-          <span class="badge hidden" id="qTypeBadge"></span>
+          <span class="badge" id="qProgress">待开赛</span>
           <span class="badge badge-tie hidden" id="tieBadge">附加赛</span>
         </div>
         <span class="score-pill" id="myScore">当前 0 分</span>
       </div>
-      <div class="q-stem" id="qStem">等待主持人出题</div>
+      <div class="stem-box" id="qStem">等待主持人开赛</div>
       <div class="q-options hidden" id="qOptions"></div>
       <div class="answer-box hidden" id="answerBox">
         <span>正确答案</span>
@@ -314,30 +304,18 @@ for (let i = 1; i <= 10; i++) {
 
 let playerId = localStorage.getItem('playerId');
 let token = localStorage.getItem('token');
-let pollTimer = null;
+let pollTimeout = null;
 let tickTimer = null;
 let clockOffset = 0;
 let bestRtt = Infinity;
 let latestState = null;
 let buzzingInFlight = false;
 let lastQKey = '';
-let audioCtx = null;
+let lastVibratedOpenEnd = 0;
 
-function beep(freq, dur, vol = 0.18) {
+function vibrate(pattern) {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.frequency.value = freq;
-    g.gain.setValueAtTime(vol, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    osc.connect(g);
-    g.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + dur);
+    if (navigator.vibrate) navigator.vibrate(pattern);
   } catch {}
 }
 
@@ -380,50 +358,51 @@ async function join() {
 function showPlay() {
   document.getElementById('joinView').classList.add('hidden');
   document.getElementById('playView').classList.remove('hidden');
-  poll();
-  if (pollTimer) clearInterval(pollTimer);
+  if (pollTimeout) clearTimeout(pollTimeout);
   if (tickTimer) clearInterval(tickTimer);
-  pollTimer = setInterval(poll, 600);
+  pollLoop();
   tickTimer = setInterval(syncLocalTimerAndButton, 60);
 }
 
-async function poll() {
+async function pollLoop() {
   if (!playerId || !token) return;
   const t0 = Date.now();
+  let nextDelay = 1200;
   try {
     const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}&token=${encodeURIComponent(token)}`, { cache: 'no-store' });
     const t1 = Date.now();
     const s = await res.json();
-    if (!s.ok) return;
-
-    if (s.serverTime) {
-      const rtt = t1 - t0;
-      const est = s.serverTime + rtt / 2 - t1;
-      if (rtt < bestRtt + 80) {
-        bestRtt = Math.min(bestRtt, rtt);
-        clockOffset = est;
-      } else {
-        clockOffset = clockOffset * 0.7 + est * 0.3;
+    if (s.ok) {
+      if (s.serverTime) {
+        const rtt = t1 - t0;
+        const est = s.serverTime + rtt / 2 - t1;
+        if (rtt < bestRtt + 80) {
+          bestRtt = Math.min(bestRtt, rtt);
+          clockOffset = est;
+        } else {
+          clockOffset = clockOffset * 0.7 + est * 0.3;
+        }
       }
-    }
 
-    if (!s.me) {
-      localStorage.removeItem('playerId');
-      localStorage.removeItem('token');
-      playerId = null;
-      token = null;
-      clearInterval(pollTimer);
-      clearInterval(tickTimer);
-      document.getElementById('meBadge').classList.add('hidden');
-      document.getElementById('playView').classList.add('hidden');
-      document.getElementById('joinView').classList.remove('hidden');
-      document.getElementById('joinError').textContent = '已被移出，请重新加入';
-      return;
-    }
+      if (!s.me) {
+        localStorage.removeItem('playerId');
+        localStorage.removeItem('token');
+        playerId = null;
+        token = null;
+        clearInterval(tickTimer);
+        document.getElementById('meBadge').classList.add('hidden');
+        document.getElementById('playView').classList.add('hidden');
+        document.getElementById('joinView').classList.remove('hidden');
+        document.getElementById('joinError').textContent = '已被移出，请重新加入';
+        return;
+      }
 
-    latestState = s;
-    renderState(s);
+      latestState = s;
+      renderState(s);
+      if (s.phase === 'countdown' || s.phase === 'open') nextDelay = 600;
+    }
   } catch {}
+  pollTimeout = setTimeout(pollLoop, nextDelay);
 }
 
 function renderState(s) {
@@ -433,29 +412,26 @@ function renderState(s) {
 
   const myScore = (s.scores && s.scores[String(s.me.group)]) || 0;
   document.getElementById('myScore').textContent = `当前 ${myScore} 分`;
+  document.getElementById('tieBadge').classList.toggle('hidden', !s.tiebreakActive);
 
-  const tieBadge = document.getElementById('tieBadge');
-  tieBadge.classList.toggle('hidden', !s.tiebreakActive);
+  document.getElementById('qProgress').textContent = s.questionNumber > 0
+    ? `第 ${s.questionNumber} / ${s.totalQuestions} 题`
+    : (s.totalQuestions > 0 ? `共 ${s.totalQuestions} 题 · 待开赛` : '待开赛');
 
   const q = s.question;
-  const qKey = JSON.stringify([q ? q.id : 0, q ? q.stem : '', s.answerRevealed, s.revealedAnswer || '']);
+  const qKey = JSON.stringify([s.questionNumber, q ? q.stem : '', s.answerRevealed, s.revealedAnswer || '']);
   if (qKey !== lastQKey) {
     lastQKey = qKey;
-    const typeBadge = document.getElementById('qTypeBadge');
     const stemEl = document.getElementById('qStem');
     const optsEl = document.getElementById('qOptions');
     if (q && q.stem) {
-      typeBadge.classList.remove('hidden');
-      typeBadge.textContent = q.type === 'multiple' ? '多选题' : '单选题';
-      typeBadge.classList.toggle('badge-multi', q.type === 'multiple');
       stemEl.textContent = q.stem;
-
       if (q.options && q.options.length > 0) {
-        const rightSet = new Set((s.answerRevealed && s.revealedAnswer ? s.revealedAnswer : '').split(''));
+        const ans = s.answerRevealed ? (s.revealedAnswer || '') : '';
         optsEl.classList.remove('hidden');
         optsEl.innerHTML = q.options.map(o => `
-          <div class="opt-row ${s.answerRevealed && rightSet.has(o.key) ? 'correct' : ''}">
-            <span class="opt-k">${escapeHtml(o.key)}.</span>
+          <div class="opt-row ${ans === o.key ? 'correct' : ''}">
+            <span class="opt-k">${escapeHtml(o.key)}</span>
             <span>${escapeHtml(o.text)}</span>
           </div>
         `).join('');
@@ -464,8 +440,7 @@ function renderState(s) {
         optsEl.innerHTML = '';
       }
     } else {
-      typeBadge.classList.add('hidden');
-      stemEl.textContent = '等待主持人出题';
+      stemEl.textContent = '等待主持人开赛';
       optsEl.classList.add('hidden');
       optsEl.innerHTML = '';
     }
@@ -549,6 +524,10 @@ function syncLocalTimerAndButton() {
   }
 
   if (effectivePhase === 'open' && !buzzingInFlight) {
+    if (s.countdownEnd && s.countdownEnd !== lastVibratedOpenEnd) {
+      lastVibratedOpenEnd = s.countdownEnd;
+      vibrate(45);
+    }
     btn.disabled = false;
     btn.classList.add('ready');
     btn.textContent = s.rebuzzCount > 0 ? '立即补抢' : '立即抢答';
@@ -558,7 +537,7 @@ function syncLocalTimerAndButton() {
     btn.classList.remove('ready');
     btn.textContent = s.rebuzzCount > 0 && effectivePhase === 'countdown' ? '准备补抢' : '抢答';
     if (effectivePhase === 'countdown') status.textContent = '倒计时结束自动开放';
-    else if (effectivePhase === 'idle') status.textContent = '等待主持人开始';
+    else if (effectivePhase === 'idle') status.textContent = s.questionNumber > 0 ? '等待主持人开放抢答' : '等待开赛';
     else status.textContent = '';
   }
 }
@@ -577,17 +556,17 @@ async function buzz() {
     });
     const data = await res.json();
     if (data.ok) {
-      if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
-      beep(980, 0.16, 0.22);
+      vibrate([90, 50, 140]);
     } else {
-      if (navigator.vibrate) navigator.vibrate(60);
+      vibrate(70);
       document.getElementById('status').textContent = data.error || '抢答失败';
     }
-    await poll();
   } catch {
     document.getElementById('status').textContent = '网络异常';
   } finally {
     buzzingInFlight = false;
+    if (pollTimeout) clearTimeout(pollTimeout);
+    pollLoop();
   }
 }
 
