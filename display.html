@@ -3,220 +3,851 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>抢答大屏</title>
+<title>吉利汽车“春笋计划”知识竞赛</title>
 <style>
+  :root {
+    --geely-blue: #0052D9;
+    --geely-deep: #0A2E73;
+    --geely-sky: #EBF3FF;
+    --geely-border: #D6E4FF;
+    --bg: #F3F6FB;
+    --card: #FFFFFF;
+    --text: #0F172A;
+    --muted: #64748B;
+    --amber: #F59E0B;
+    --green: #059669;
+    --green-bg: #ECFDF5;
+    --red: #E11D48;
+    --red-bg: #FFF1F2;
+  }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; }
-  #app { display: grid; grid-template-rows: 1fr auto auto; height: 100vh; gap: 12px; padding: 12px; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #EEF4FC 0%, #F8FAFD 55%, #E8F0FA 100%);
+    color: var(--text);
+  }
+  #app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    padding: 16px 22px 14px;
+    gap: 14px;
+  }
 
-  .question-area {
-    background: #1e293b; border-radius: 16px; padding: 32px;
-    display: flex; flex-direction: column; justify-content: center;
-    overflow: hidden; transition: opacity 0.3s;
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(90deg, var(--geely-deep) 0%, var(--geely-blue) 100%);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(0, 82, 217, 0.16);
+    gap: 16px;
   }
-  .question-area.buzzing { border: 4px solid #22c55e; animation: glow 1s infinite alternate; }
-  @keyframes glow { from { box-shadow: 0 0 20px rgba(34,197,94,0.3); } to { box-shadow: 0 0 60px rgba(34,197,94,0.9); } }
-  .question-meta { font-size: 24px; color: #94a3b8; margin-bottom: 24px; }
-  .question-text { font-size: clamp(36px, 6vw, 96px); font-weight: 800; line-height: 1.3; word-break: break-word; }
-  .answer-banner {
-    margin-top: 24px; padding: 24px; border-radius: 12px;
-    background: #065f46; border: 2px solid #22c55e; display: none;
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
   }
-  .answer-banner.show { display: block; animation: slideIn 0.5s; }
-  @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-  .answer-banner .label { font-size: 20px; color: #a7f3d0; margin-bottom: 8px; }
-  .answer-banner .answer { font-size: clamp(32px, 5vw, 72px); font-weight: 900; color: #fde68a; word-break: break-word; }
-  .answer-banner .explain { font-size: 20px; color: #cbd5e1; margin-top: 12px; }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(255,255,255,0.16);
+    border: 1.5px solid rgba(255,255,255,0.38);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .pill {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    white-space: nowrap;
+  }
+  .pill-tiebreak {
+    background: #F59E0B;
+    color: #0F172A;
+  }
+  .pill-type {
+    background: #FFFFFF;
+    color: var(--geely-blue);
+  }
+  .sound-btn {
+    border: 1.5px solid rgba(255,255,255,0.4);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sound-btn.off {
+    opacity: 0.65;
+  }
 
-  .middle-bar {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
-    background: #1e293b; border-radius: 16px; padding: 20px;
-    align-items: center; min-height: 130px;
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 16px;
+    min-height: 0;
   }
-  .countdown-display { text-align: center; }
-  .countdown-display .num { font-size: clamp(48px, 8vw, 120px); font-weight: 900; color: #fbbf24; line-height: 1; }
-  .countdown-display .label { font-size: 18px; color: #94a3b8; margin-top: 4px; }
-  .buzz-status { text-align: center; }
-  .buzz-status .status { font-size: 22px; color: #94a3b8; }
-  .buzz-status .winner { font-size: clamp(40px, 6vw, 88px); font-weight: 900; color: #22c55e; line-height: 1.1; }
-  .buzz-status .winner.hidden { display: none; }
-  .buzz-status .winner-sub { font-size: 20px; color: #cbd5e1; }
 
-  .score-board { background: #1e293b; border-radius: 16px; padding: 16px 20px; }
-  .score-board h3 { margin: 0 0 12px; font-size: 18px; color: #94a3b8; }
-  .score-list { display: flex; gap: 12px; flex-wrap: wrap; }
-  .score-item {
-    flex: 1; min-width: 100px; background: #0f172a; border-radius: 12px;
-    padding: 12px; text-align: center; border: 2px solid transparent; transition: all 0.3s;
+  .question-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 26px 32px;
+    border: 2px solid var(--geely-border);
+    box-shadow: 0 8px 28px rgba(10, 46, 115, 0.06);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    transition: border-color 0.25s, box-shadow 0.25s;
   }
-  .score-item.leading { border-color: #fbbf24; background: #422006; }
-  .score-item .group { font-size: 16px; color: #94a3b8; }
-  .score-item .name { font-size: 16px; color: #e2e8f0; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .score-item .score { font-size: 32px; font-weight: 900; color: #22c55e; }
-  .score-item.flash { animation: flash 0.6s; }
-  @keyframes flash { 0%,100% { background: #0f172a; } 50% { background: #22c55e; } }
+  .question-card.buzzing {
+    border-color: var(--geely-blue);
+    box-shadow: 0 0 0 4px rgba(0, 82, 217, 0.16), 0 12px 32px rgba(0, 82, 217, 0.18);
+  }
+  .q-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .q-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    background: var(--geely-sky);
+    color: var(--geely-blue);
+  }
+  .q-tag.multi {
+    background: #FEF3C7;
+    color: #B45309;
+  }
+  .q-chapter {
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .q-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    overflow: hidden;
+  }
+  .q-stem {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.42;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .q-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+  }
+  .q-options.single-col {
+    grid-template-columns: 1fr;
+  }
+  .opt-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    font-size: 24px;
+    line-height: 1.38;
+    font-weight: 600;
+    color: #1E293B;
+    transition: all 0.25s;
+  }
+  .opt-key {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--geely-sky);
+    color: var(--geely-blue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .opt-text {
+    flex: 1;
+    word-break: break-word;
+  }
+  .opt-item.correct {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: #065F46;
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.16);
+  }
+  .opt-item.correct .opt-key {
+    background: var(--green);
+    color: #fff;
+  }
+  .answer-strip {
+    margin-top: 14px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--green-bg);
+    border: 2px solid var(--green);
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .answer-strip.show {
+    display: flex;
+  }
+  .answer-strip .ans-label {
+    font-size: 18px;
+    font-weight: 800;
+    color: #065F46;
+  }
+  .answer-strip .ans-val {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--green);
+    letter-spacing: 2px;
+  }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+  .timer-card {
+    background: var(--card);
+    border-radius: 18px;
+    border: 2px solid var(--geely-border);
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(10, 46, 115, 0.05);
+  }
+  .timer-label {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .timer-num {
+    font-size: 86px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--geely-blue);
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-num.warn { color: var(--amber); }
+  .timer-num.urgent { color: var(--red); }
+
+  .status-card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 18px;
+    border: 2px solid var(--geely-border);
+    padding: 22px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(10, 46, 115, 0.05);
+    gap: 8px;
+  }
+  .status-card.win {
+    background: linear-gradient(160deg, #ECFDF5 0%, #FFFFFF 100%);
+    border-color: var(--green);
+  }
+  .status-card.void {
+    background: linear-gradient(160deg, #FFF1F2 0%, #FFFFFF 100%);
+    border-color: var(--red);
+  }
+  .status-card.rebuzz {
+    background: linear-gradient(160deg, #FFFBEB 0%, #FFFFFF 100%);
+    border-color: var(--amber);
+  }
+  .status-sub {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .status-main {
+    font-size: 52px;
+    font-weight: 900;
+    color: var(--geely-deep);
+    line-height: 1.15;
+  }
+  .status-card.win .status-main { color: var(--green); }
+  .status-card.void .status-main { color: var(--red); font-size: 36px; }
+  .status-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .banned-tip {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #B45309;
+    background: #FEF3C7;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .scoreboard {
+    background: var(--card);
+    border-radius: 16px;
+    border: 2px solid var(--geely-border);
+    padding: 12px 16px;
+    box-shadow: 0 6px 20px rgba(10, 46, 115, 0.05);
+  }
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .score-cell {
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+    transition: all 0.25s;
+  }
+  .score-cell.leading {
+    background: linear-gradient(180deg, #EBF3FF 0%, #FFFFFF 100%);
+    border-color: var(--geely-blue);
+    box-shadow: 0 4px 12px rgba(0, 82, 217, 0.14);
+  }
+  .score-cell.tiebreak-in {
+    border-color: var(--amber);
+    background: #FFFBEB;
+  }
+  .score-cell.dim {
+    opacity: 0.35;
+  }
+  .score-cell.flash {
+    animation: scorePulse 0.7s ease;
+  }
+  @keyframes scorePulse {
+    0% { transform: scale(1); background: #D1FAE5; border-color: var(--green); }
+    50% { transform: scale(1.06); background: #A7F3D0; border-color: var(--green); }
+    100% { transform: scale(1); }
+  }
+  .sc-group {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--geely-blue);
+  }
+  .sc-name {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sc-val {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .score-cell.leading .sc-val { color: var(--geely-blue); }
+
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="question-area" id="questionArea">
-    <div class="question-meta">
-      <span id="qNum">等待出题</span>
-      <span id="phaseBadge"></span>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">G</div>
+      <div class="brand-title" id="quizTitle">吉利汽车“春笋计划”知识竞赛</div>
     </div>
-    <div class="question-text" id="questionText">请主持人出题…</div>
-    <div class="answer-banner" id="answerBanner">
-      <div class="label">📢 答案</div>
-      <div class="answer" id="answerText"></div>
-      <div class="explain" id="answerExplain"></div>
+    <div class="topbar-right">
+      <span class="pill pill-tiebreak hidden" id="tiebreakPill"></span>
+      <span class="pill pill-type hidden" id="typePill"></span>
+      <span class="pill" id="qNumPill">等待出题</span>
+      <span class="pill" id="phasePill">待机</span>
+      <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔊 音效已开</button>
     </div>
-  </div>
+  </header>
 
-  <div class="middle-bar">
-    <div class="countdown-display">
-      <div class="num" id="countdownNum">—</div>
-      <div class="label" id="countdownLabel"></div>
-    </div>
-    <div class="buzz-status">
-      <div class="status" id="buzzStatus">等待</div>
-      <div class="winner hidden" id="buzzWinner"></div>
-      <div class="winner-sub" id="buzzWinnerSub"></div>
-    </div>
-  </div>
+  <main class="main">
+    <section class="question-card" id="questionCard">
+      <div class="q-header" id="qHeader">
+        <span class="q-tag hidden" id="qTypeTag"></span>
+        <span class="q-chapter" id="qChapter"></span>
+      </div>
+      <div class="q-content" id="qContent">
+        <div class="q-stem" id="qStem">请主持人出题</div>
+        <div class="q-options hidden" id="qOptions"></div>
+      </div>
+      <div class="answer-strip" id="answerStrip">
+        <span class="ans-label">正确答案</span>
+        <span class="ans-val" id="answerVal"></span>
+      </div>
+    </section>
 
-  <div class="score-board">
-    <h3>🏆 分数榜</h3>
-    <div class="score-list" id="scoreList"></div>
-  </div>
+    <aside class="side-panel">
+      <div class="timer-card">
+        <div class="timer-label" id="timerLabel">倒计时</div>
+        <div class="timer-num" id="timerNum">—</div>
+      </div>
+      <div class="status-card" id="statusCard">
+        <div class="status-sub" id="statusSub">等待开始</div>
+        <div class="status-main" id="statusMain">—</div>
+        <div class="status-name" id="statusName"></div>
+        <div class="banned-tip hidden" id="bannedTip"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="scoreboard">
+    <div class="score-grid" id="scoreGrid"></div>
+  </footer>
 </div>
+
 <script>
-let countdownTimer = null;
+let clockOffset = 0;
+let bestRtt = Infinity;
+let latestState = null;
 let lastScoresJSON = '';
+let lastRenderKey = '';
+let lastSoundEventId = 0;
+let lastTickSec = null;
+let soundEnabled = true;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+document.addEventListener('pointerdown', () => { ensureAudio(); }, { passive: true });
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('soundBtn');
+  btn.textContent = soundEnabled ? '🔊 音效已开' : '🔇 已静音';
+  btn.classList.toggle('off', !soundEnabled);
+  if (soundEnabled) {
+    ensureAudio();
+    playTone(880, 0.08, 'sine', 0.12);
+  }
+}
+
+function playTone(freq, duration, type = 'sine', volume = 0.22, delay = 0) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const start = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  gain.gain.setValueAtTime(0.001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.02);
+}
+
+function playSoundEvent(type) {
+  if (!soundEnabled) return;
+  if (type === 'open') {
+    playTone(1046.5, 0.22, 'triangle', 0.28, 0);
+    playTone(1318.5, 0.28, 'triangle', 0.26, 0.08);
+  } else if (type === 'buzz') {
+    playTone(784, 0.14, 'square', 0.18, 0);
+    playTone(1046.5, 0.26, 'triangle', 0.26, 0.1);
+  } else if (type === 'correct') {
+    playTone(523.25, 0.14, 'triangle', 0.22, 0);
+    playTone(659.25, 0.14, 'triangle', 0.22, 0.1);
+    playTone(783.99, 0.28, 'triangle', 0.26, 0.2);
+  } else if (type === 'wrong') {
+    playTone(260, 0.22, 'sawtooth', 0.16, 0);
+    playTone(196, 0.3, 'sawtooth', 0.16, 0.18);
+  } else if (type === 'void') {
+    playTone(220, 0.18, 'sawtooth', 0.18, 0);
+    playTone(185, 0.18, 'sawtooth', 0.18, 0.18);
+    playTone(155, 0.36, 'sawtooth', 0.18, 0.36);
+  } else if (type === 'timeout') {
+    playTone(392, 0.18, 'sine', 0.2, 0);
+    playTone(293.66, 0.35, 'sine', 0.2, 0.18);
+  } else if (type === 'reveal') {
+    playTone(659.25, 0.12, 'sine', 0.16, 0);
+    playTone(880, 0.22, 'sine', 0.18, 0.1);
+  }
+}
+
+function serverNow() {
+  return Date.now() + clockOffset;
+}
 
 async function poll() {
+  const t0 = Date.now();
   try {
-    const res = await fetch('/api/display/state');
+    const res = await fetch('/api/display/state', { cache: 'no-store' });
+    const t1 = Date.now();
     const s = await res.json();
-    if (s.ok) render(s);
-  } catch (e) {}
+    if (!s.ok) return;
+    if (s.serverTime) {
+      const rtt = t1 - t0;
+      const est = s.serverTime + rtt / 2 - t1;
+      if (rtt < bestRtt + 80) {
+        bestRtt = Math.min(bestRtt, rtt);
+        clockOffset = est;
+      } else {
+        clockOffset = clockOffset * 0.7 + est * 0.3;
+      }
+    }
+    latestState = s;
+    render(s);
+  } catch {}
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function fitQuestionTypography() {
+  const content = document.getElementById('qContent');
+  const stem = document.getElementById('qStem');
+  const optsEl = document.getElementById('qOptions');
+  if (!content || !stem) return;
+
+  const optNodes = optsEl.querySelectorAll('.opt-item');
+  const maxOptLen = Array.from(optNodes).reduce((m, el) => Math.max(m, el.textContent.length), 0);
+  const useSingleCol = optNodes.length === 0 || maxOptLen > 18 || optNodes.length > 4;
+  optsEl.classList.toggle('single-col', useSingleCol);
+
+  let stemSize = 36;
+  let optSize = 24;
+  let padV = 12;
+  let gap = 16;
+
+  for (let step = 0; step < 18; step++) {
+    stem.style.fontSize = stemSize + 'px';
+    content.style.gap = gap + 'px';
+    optNodes.forEach(n => {
+      n.style.fontSize = optSize + 'px';
+      n.style.padding = `${padV}px 16px`;
+    });
+    if (content.scrollHeight <= content.clientHeight + 2) break;
+    stemSize = Math.max(18, stemSize - 2);
+    optSize = Math.max(15, optSize - 1.2);
+    padV = Math.max(6, padV - 0.8);
+    gap = Math.max(8, gap - 1);
+  }
 }
 
 function render(s) {
-  document.getElementById('qNum').textContent = s.questionNumber > 0
-    ? `第 ${s.questionNumber} / ${s.totalQuestions} 题`
+  if (s.quizTitle) {
+    document.getElementById('quizTitle').textContent = s.quizTitle;
+  }
+
+  const tiePill = document.getElementById('tiebreakPill');
+  if (s.tiebreakActive && s.tiebreakGroups && s.tiebreakGroups.length > 0) {
+    tiePill.classList.remove('hidden');
+    tiePill.textContent = `附加赛 · 仅限第 ${s.tiebreakGroups.join('、')} 组`;
+  } else {
+    tiePill.classList.add('hidden');
+  }
+
+  const q = s.question;
+  const typePill = document.getElementById('typePill');
+  const qTypeTag = document.getElementById('qTypeTag');
+  if (q && q.stem) {
+    const isMulti = q.type === 'multiple';
+    typePill.classList.remove('hidden');
+    typePill.textContent = isMulti ? '多选题' : '单选题';
+    qTypeTag.classList.remove('hidden');
+    qTypeTag.textContent = isMulti ? '多选' : '单选';
+    qTypeTag.classList.toggle('multi', isMulti);
+    document.getElementById('qChapter').textContent = q.chapter || '';
+  } else {
+    typePill.classList.add('hidden');
+    qTypeTag.classList.add('hidden');
+    document.getElementById('qChapter').textContent = '';
+  }
+
+  document.getElementById('qNumPill').textContent = s.questionNumber > 0
+    ? `${s.tiebreakActive ? '附加赛 ' : ''}第 ${s.questionNumber} / ${s.totalQuestions} 题`
     : '等待出题';
 
-  const badgeMap = { idle: '待机', countdown: '准备中', open: '抢答中', locked: '已锁定', timeout: '超时', revealed: '已揭晓' };
-  document.getElementById('phaseBadge').textContent = badgeMap[s.phase] ? ` · ${badgeMap[s.phase]}` : '';
-  document.getElementById('questionText').textContent = s.questionText || '请主持人出题…';
+  const phaseMap = {
+    idle: '待机',
+    countdown: '准备中',
+    open: s.rebuzzCount > 0 ? '补抢中' : '抢答中',
+    locked: '已锁定',
+    timeout: '已超时',
+    void: '本题作废',
+    revealed: '已揭晓'
+  };
+  document.getElementById('phasePill').textContent = phaseMap[s.phase] || s.phase;
 
-  const area = document.getElementById('questionArea');
-  const buzzStatus = document.getElementById('buzzStatus');
-  const buzzWinner = document.getElementById('buzzWinner');
-  const buzzWinnerSub = document.getElementById('buzzWinnerSub');
-  const cdNum = document.getElementById('countdownNum');
-  const cdLabel = document.getElementById('countdownLabel');
+  const renderKey = JSON.stringify([
+    q ? q.id : 0,
+    q ? q.stem : '',
+    q ? q.options : [],
+    s.answerRevealed,
+    s.revealedAnswer || ''
+  ]);
 
-  clearTimeout(countdownTimer);
+  if (renderKey !== lastRenderKey) {
+    lastRenderKey = renderKey;
+    const stemEl = document.getElementById('qStem');
+    const optsEl = document.getElementById('qOptions');
+    if (q && q.stem) {
+      stemEl.textContent = q.stem;
+      if (q.options && q.options.length > 0) {
+        const ansLetters = new Set((s.answerRevealed && s.revealedAnswer ? s.revealedAnswer : '').split(''));
+        optsEl.classList.remove('hidden');
+        optsEl.innerHTML = q.options.map(o => {
+          const isRight = s.answerRevealed && ansLetters.has(o.key);
+          return `
+            <div class="opt-item ${isRight ? 'correct' : ''}">
+              <span class="opt-key">${escapeHtml(o.key)}</span>
+              <span class="opt-text">${escapeHtml(o.text)}</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        optsEl.classList.add('hidden');
+        optsEl.innerHTML = '';
+      }
+    } else {
+      stemEl.textContent = '请主持人出题';
+      optsEl.classList.add('hidden');
+      optsEl.innerHTML = '';
+    }
 
-  if (s.phase === 'countdown' && s.prepareEnd) {
-    area.classList.remove('buzzing');
-    buzzStatus.textContent = '准备抢答';
-    buzzWinner.classList.add('hidden');
-    buzzWinnerSub.textContent = '';
-    runCountdown(s.prepareEnd, (sec) => { cdNum.textContent = sec; cdLabel.textContent = '准备倒计时'; });
-  } else if (s.phase === 'open' && s.countdownEnd) {
-    area.classList.add('buzzing');
-    buzzStatus.textContent = '抢答开放！';
-    buzzWinner.classList.add('hidden');
-    buzzWinnerSub.textContent = '';
-    runCountdown(s.countdownEnd, (sec) => { cdNum.textContent = sec; cdLabel.textContent = '抢答剩余'; });
-  } else if ((s.phase === 'locked' || s.phase === 'revealed') && s.winner) {
-    area.classList.remove('buzzing');
-    cdNum.textContent = '🎯';
-    cdLabel.textContent = '';
-    buzzStatus.textContent = '抢答成功';
-    buzzWinner.classList.remove('hidden');
-    buzzWinner.textContent = `第 ${s.winner.group} 组`;
-    buzzWinnerSub.textContent = s.winner.name;
-  } else if (s.phase === 'timeout') {
-    area.classList.remove('buzzing');
-    cdNum.textContent = '⏰';
-    cdLabel.textContent = '';
-    buzzStatus.textContent = '无人抢答';
-    buzzWinner.classList.add('hidden');
-    buzzWinnerSub.textContent = '';
-  } else {
-    area.classList.remove('buzzing');
-    cdNum.textContent = '—';
-    cdLabel.textContent = '';
-    buzzStatus.textContent = '等待主持人开始';
-    buzzWinner.classList.add('hidden');
-    buzzWinnerSub.textContent = '';
+    const strip = document.getElementById('answerStrip');
+    if (s.answerRevealed && s.revealedAnswer) {
+      strip.classList.add('show');
+      document.getElementById('answerVal').textContent = s.revealedAnswer;
+    } else {
+      strip.classList.remove('show');
+    }
+
+    requestAnimationFrame(fitQuestionTypography);
   }
 
-  const banner = document.getElementById('answerBanner');
-  if (s.answerRevealed && s.revealedAnswer) {
-    banner.classList.add('show');
-    document.getElementById('answerText').textContent = s.revealedAnswer;
-    document.getElementById('answerExplain').textContent = s.revealedExplanation || '';
-  } else {
-    banner.classList.remove('show');
+  if (s.soundEvent && s.soundEvent.id && s.soundEvent.id !== lastSoundEventId) {
+    if (lastSoundEventId !== 0) {
+      playSoundEvent(s.soundEvent.type);
+    }
+    lastSoundEventId = s.soundEvent.id;
   }
 
+  renderStatusCard(s);
   renderScores(s);
 }
 
-function runCountdown(endsAt, onTick) {
-  const tick = () => {
-    const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-    onTick(left);
-    if (left > 0) countdownTimer = setTimeout(tick, 150);
-  };
-  tick();
+function renderStatusCard(s) {
+  const qCard = document.getElementById('questionCard');
+  const sCard = document.getElementById('statusCard');
+  const sSub = document.getElementById('statusSub');
+  const sMain = document.getElementById('statusMain');
+  const sName = document.getElementById('statusName');
+  const bTip = document.getElementById('bannedTip');
+
+  const now = serverNow();
+  const effectivePhase = (s.phase === 'countdown' && s.prepareEnd && now >= s.prepareEnd)
+    ? 'open'
+    : s.phase;
+
+  qCard.classList.toggle('buzzing', effectivePhase === 'open');
+  sCard.classList.remove('win', 'void', 'rebuzz');
+
+  if (s.bannedGroups && s.bannedGroups.length > 0 && effectivePhase !== 'void') {
+    bTip.classList.remove('hidden');
+    bTip.textContent = `禁抢：第 ${s.bannedGroups.join('、')} 组`;
+  } else {
+    bTip.classList.add('hidden');
+  }
+
+  if (effectivePhase === 'countdown') {
+    sSub.textContent = s.rebuzzCount > 0 ? '补抢准备' : '准备抢答';
+    sMain.textContent = '准备';
+    sName.textContent = '';
+    if (s.rebuzzCount > 0) sCard.classList.add('rebuzz');
+  } else if (effectivePhase === 'open') {
+    sSub.textContent = s.rebuzzCount > 0 ? '补抢开放（仅限一次）' : '抢答开放';
+    sMain.textContent = '请抢答';
+    sName.textContent = '';
+    if (s.rebuzzCount > 0) sCard.classList.add('rebuzz');
+  } else if ((effectivePhase === 'locked' || effectivePhase === 'revealed') && s.winner) {
+    sCard.classList.add('win');
+    sSub.textContent = s.rebuzzCount > 0 ? '补抢成功' : '抢答成功';
+    sMain.textContent = `第 ${s.winner.group} 组`;
+    sName.textContent = s.winner.name || '';
+  } else if (effectivePhase === 'void') {
+    sCard.classList.add('void');
+    sSub.textContent = '二次答错';
+    sMain.textContent = '本题作废';
+    sName.textContent = '';
+  } else if (effectivePhase === 'timeout') {
+    sSub.textContent = '时间到';
+    sMain.textContent = '无人抢答';
+    sName.textContent = '';
+  } else {
+    sSub.textContent = '等待开始';
+    sMain.textContent = '—';
+    sName.textContent = '';
+  }
 }
 
 function renderScores(s) {
-  const list = document.getElementById('scoreList');
-  const players = s.players || [];
-  if (players.length === 0) {
-    list.innerHTML = '<div style="color:#94a3b8">暂无选手</div>';
-    return;
-  }
-  const maxScore = Math.max(0, ...players.map(p => s.scores[String(p.group)] || 0));
-  const sorted = [...players].sort((a, b) => a.group - b.group);
+  const grid = document.getElementById('scoreGrid');
+  const playersMap = new Map((s.players || []).map(p => [p.group, p.name]));
+  const scores = s.scores || {};
+  const values = [];
+  for (let g = 1; g <= 10; g++) values.push(scores[String(g)] || 0);
+  const maxScore = Math.max(0, ...values);
+  const tieSet = new Set(s.tiebreakActive ? (s.tiebreakGroups || []) : []);
 
-  list.innerHTML = sorted.map(p => {
-    const score = s.scores[String(p.group)] || 0;
-    const leading = score > 0 && score === maxScore;
-    return `
-      <div class="score-item ${leading ? 'leading' : ''}" data-group="${p.group}">
-        <div class="group">第 ${p.group} 组</div>
-        <div class="name">${escapeHtml(p.name)}</div>
-        <div class="score">${score}</div>
+  let html = '';
+  for (let g = 1; g <= 10; g++) {
+    const score = scores[String(g)] || 0;
+    const name = playersMap.get(g) || '未加入';
+    const leading = !s.tiebreakActive && score > 0 && score === maxScore;
+    const inTie = s.tiebreakActive && tieSet.has(g);
+    const dim = s.tiebreakActive && !tieSet.has(g);
+    const cls = ['score-cell'];
+    if (leading) cls.push('leading');
+    if (inTie) cls.push('tiebreak-in');
+    if (dim) cls.push('dim');
+    html += `
+      <div class="${cls.join(' ')}" data-group="${g}">
+        <div class="sc-group">第 ${g} 组</div>
+        <div class="sc-name">${escapeHtml(name)}</div>
+        <div class="sc-val">${score}</div>
       </div>
     `;
-  }).join('');
+  }
+  grid.innerHTML = html;
 
-  const newJSON = JSON.stringify(s.scores);
-  if (lastScoresJSON && newJSON !== lastScoresJSON) {
+  const curJSON = JSON.stringify(scores);
+  if (lastScoresJSON && curJSON !== lastScoresJSON) {
     const oldScores = JSON.parse(lastScoresJSON);
-    for (const p of sorted) {
-      const key = String(p.group);
-      if ((oldScores[key] || 0) !== (s.scores[key] || 0)) {
-        const el = list.querySelector(`[data-group="${p.group}"]`);
-        if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 600); }
+    for (let g = 1; g <= 10; g++) {
+      const k = String(g);
+      if ((oldScores[k] || 0) !== (scores[k] || 0)) {
+        const cell = grid.querySelector(`[data-group="${g}"]`);
+        if (cell) {
+          cell.classList.add('flash');
+          setTimeout(() => cell.classList.remove('flash'), 700);
+        }
       }
     }
   }
-  lastScoresJSON = newJSON;
+  lastScoresJSON = curJSON;
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function tickClock() {
+  const s = latestState;
+  const numEl = document.getElementById('timerNum');
+  const labelEl = document.getElementById('timerLabel');
+  if (!s) return;
+
+  const now = serverNow();
+  numEl.classList.remove('warn', 'urgent');
+
+  if (s.phase === 'countdown' && s.prepareEnd) {
+    const remainMs = s.prepareEnd - now;
+    if (remainMs > 0) {
+      const sec = Math.ceil(remainMs / 1000);
+      labelEl.textContent = '准备倒计时';
+      numEl.textContent = sec;
+      numEl.classList.add('warn');
+      if (sec !== lastTickSec) {
+        lastTickSec = sec;
+        playTone(660, 0.08, 'sine', 0.2);
+      }
+      return;
+    } else if (s.countdownEnd) {
+      renderStatusCard(s);
+    }
+  }
+
+  if ((s.phase === 'open' || (s.phase === 'countdown' && s.prepareEnd && now >= s.prepareEnd)) && s.countdownEnd) {
+    const remainMs = Math.max(0, s.countdownEnd - now);
+    const sec = Math.ceil(remainMs / 1000);
+    labelEl.textContent = s.rebuzzCount > 0 ? '补抢剩余' : '抢答剩余';
+    numEl.textContent = sec;
+    if (sec <= 3 && sec > 0) numEl.classList.add('urgent');
+    if (sec <= 3 && sec > 0 && sec !== lastTickSec) {
+      lastTickSec = sec;
+      playTone(520, 0.06, 'sine', 0.14);
+    }
+    return;
+  }
+
+  lastTickSec = null;
+  labelEl.textContent = '倒计时';
+  numEl.textContent = '—';
 }
 
-setInterval(poll, 1200);
+window.addEventListener('resize', fitQuestionTypography);
+setInterval(poll, 600);
+setInterval(tickClock, 100);
 poll();
 </script>
 </body>
