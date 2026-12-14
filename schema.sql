@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS players (
   token TEXT NOT NULL,
   joined_at INTEGER NOT NULL
 );
-
 CREATE TABLE IF NOT EXISTS game (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   phase TEXT DEFAULT 'idle',
@@ -31,5 +30,4 @@ CREATE TABLE IF NOT EXISTS game (
   score_history_json TEXT DEFAULT '[]',
   sound_event_json TEXT DEFAULT '{}'
 );
-
 INSERT OR IGNORE INTO game (id, phase) VALUES (1, 'idle');
